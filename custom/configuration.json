@@ -1,0 +1,606 @@
+{
+  "eventToStreamMapping": {
+    "arn:aws:firehose:us-east-1:272817238322:deliverystream/KDS-S3-rVd1y": {
+      "type": "jexl",
+      "expression": "eventSource == \"nginx\" && (endsWith(messageInfo.srcLogFile, \"/access_443.log\") || isArray(match(messageInfo.srcLogFile, RegExp(\"^.*\\/access_46\\d\\d\\.log$\"))) || isArray(match(messageInfo.srcLogFile, RegExp(\"^.*\\/access_544\\d\\.log$\"))))"
+    }
+  },
+  "inputFormats": {
+    "nginx": {
+      "logFormats": {
+        "access_5446": {
+          "description": "NGINX access 5446 log format and mapping to output properties",
+          "format": "$remote_addr - $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\" \"$http_x_forwarded_for\" \"$ssl_client_s_dn\" $ssl_protocol/$ssl_cipher $request_length \"$ssl_client_v_start\" \"$ssl_client_v_end\" \"$ssl_client_verify\" $http_content_length \"$ssl_client_i_dn\" $request_time $upstream_connect_time $upstream_header_time $upstream_response_time \"$upstream_addr\" $request_id $server_port $ssl_client_fingerprint $remote_port $log_format ",
+          "type": "nginx format definition",
+          "confirmMatch": "logEntry.properties.log_format == \"access_5446\"",
+          "logToOutputMapping": {
+            "transactionId": "logEntry.properties.request_id",
+            "senderIdentifier": "logEntry.properties.remote_addr",
+            "receiverIdentifier": "messageInfo.srcSrvIP",
+            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "status": "logEntry.properties.status",
+            "eventSource": "eventSource",
+            "transactionDuration": "parseInt(logEntry.properties.request_time * 1000)",
+            "size": "parseInt(logEntry.properties.request_length) + parseInt(logEntry.properties.body_bytes_sent)",
+            "protocol": "\"HTTPS\"",
+            "messageType": "join(slice(split(substr(logEntry.properties.request, indexOf(logEntry.properties.request, \" \") + 1, lastIndexOf(logEntry.properties.request, \" \") - indexOf(logEntry.properties.request, \" \") - 1), \"/\"), 0 - 1))",
+            "direction": "logEntry.properties.remote_addr == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\"",
+            "environment": "logEntry.properties.server_port == 5446 ? \"PROD\" : logEntry.properties.server_port == 5445 ? \"TEST\" : logEntry.properties.server_port % 2 == 1 ? \"PROD\" : \"TEST\""
+          }
+        },
+        "main": {
+          "description": "NGINX main log format and mapping to output properties",
+          "format": "$remote_addr - $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\" \"$http_x_forwarded_for\" $ssl_protocol/$ssl_cipher $request_length $http_content_length $request_time $upstream_connect_time $upstream_header_time $upstream_response_time \"$upstream_addr\" $request_id $server_port $remote_port $log_format ",
+          "type": "nginx format definition",
+          "logToOutputMapping": {
+            "transactionId": "logEntry.properties.request_id",
+            "senderIdentifier": "logEntry.properties.remote_addr",
+            "receiverIdentifier": "messageInfo.srcSrvIP",
+            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "status": "logEntry.properties.status",
+            "eventSource": "eventSource",
+            "transactionDuration": "parseInt(logEntry.properties.request_time * 1000)",
+            "size": "parseInt(logEntry.properties.request_length) + parseInt(logEntry.properties.body_bytes_sent)",
+            "protocol": "\"HTTPS\"",
+            "messageType": "replace(defaultString(logEntry.properties.upstream_addr, \"-\"), RegExp(\"^.*\\\\.([^\\\\.]+)$\"), \"$1\")",
+            "direction": "logEntry.properties.remote_addr == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\"",
+            "environment": "logEntry.properties.server_port == 445 ? \"TEST\" : \"PROD\""
+          }
+        },
+        "ssl_stream_log": {
+          "description": "NGINX SSL stream log format and mapping to output properties",
+          "format": "$remote_addr $server_port [$time_local] $protocol $bytes_received $bytes_sent $session_time $status $upstream_addr $ssl_cipher $ssl_protocol $ssl_server_name $ssl_session_id $ssl_session_reused ",
+          "type": "nginx format definition",
+          "logToOutputMapping": {
+            "senderIdentifier": "logEntry.properties.remote_addr",
+            "receiverIdentifier": "messageInfo.srcSrvIP",
+            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "status": "logEntry.properties.status",
+            "eventSource": "eventSource",
+            "transactionDuration": "parseInt(logEntry.properties.session_time * 1000)",
+            "size": "parseInt(logEntry.properties.bytes_received) + parseInt(logEntry.properties.bytes_sent)",
+            "protocol": "\"SMTP\""
+          }
+        },
+        "stream_log": {
+          "description": "NGINX stream log format and mapping to output properties",
+          "format": "$remote_addr $server_port [$time_local] $protocol $bytes_received $bytes_sent $session_time $status $upstream_addr ",
+          "type": "nginx format definition",
+          "logToOutputMapping": {
+            "senderIdentifier": "logEntry.properties.remote_addr",
+            "receiverIdentifier": "messageInfo.srcSrvIP",
+            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "status": "logEntry.properties.status",
+            "eventSource": "eventSource",
+            "transactionDuration": "parseInt(logEntry.properties.session_time * 1000)",
+            "size": "parseInt(logEntry.properties.bytes_received) + parseInt(logEntry.properties.bytes_sent)",
+            "protocol": "logEntry.properties.server_port == 53 ? \"DNS\" : logEntry.properties.server_port == 7392 ? \"SMTP\" : logEntry.properties.server_port == 7390 ? \"IMAP\" : logEntry.properties.server_port == 7391 ? \"POP3\" : \"SFTP\""
+          }
+        },
+        "mail_auth": {
+          "description": "NGINX mail auth log format and mapping to output properties",
+          "format": "$http_client_ip $http_auth_user [$time_local] $http_auth_protocol $http_auth_login_attempt $sent_http_auth_status $http_auth_smtp_helo $http_auth_smtp_from $http_auth_smtp_to ",
+          "type": "nginx format definition",
+          "logToOutputMapping": {
+            "senderIdentifier": "logEntry.properties.http_auth_user",
+            "receiverIdentifier": "messageInfo.srcSrvIP",
+            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "status": "logEntry.properties.status",
+            "eventSource": "eventSource",
+            "protocol": "toUpperCase(logEntry.properties.http_auth_protocol)",
+            "direction": "logEntry.properties.http_client_ip == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\""
+          }
+        },
+        "error": {
+          "description": "NGINX error log format and mapping to output properties",
+          "format": "^(?<datetime>[\\d+/ :]+) \\[(?<loglevel>.+)\\] (?<worker>[\\d\\#]+): (?<errormessage>.+), client: (?<client>.+), server: (?<server>.+), request: (?<request>.+), host: (?<host>.+)$",
+          "type": "regular expression",
+          "confirmMatch": "logEntry.properties.client != undefined && logEntry.properties.client != null",
+          "logToOutputMapping": {
+            "senderIdentifier": "logEntry.properties.client",
+            "receiverIdentifier": "messageInfo.srcSrvIP",
+            "timestamp": "replace(replace(toISOString(Date(logEntry.properties.datetime)), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "eventSource": "eventSource"
+          }
+        },
+        "error_catch_all": {
+          "description": "NGINX error catch all log format and mapping to output properties",
+          "format": "^(?<datetime>[\\d+/ :]+) \\[(?<loglevel>.+)\\] (?<worker>[\\d\\#]+): (?<message>.+)$",
+          "type": "regular expression",
+          "logToOutputMapping": {
+            "receiverIdentifier": "messageInfo.srcSrvIP",
+            "timestamp": "replace(replace(toISOString(Date(logEntry.properties.datetime)), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "eventSource": "eventSource"
+          }
+        }
+      },
+      "fileFormatMapping": {
+        "/var/log/nginx/access.log": [ "main" ],
+        "/var/log/nginx/access_portals.log": [ "main" ],
+        "/var/log/nginx/access_hispdirect_webmail.log": [ "main" ],
+        "/var/log/nginx/access_442.log": [ "main" ],
+        "/var/log/nginx/access_443.log": [ "access_5446", "main" ],
+        "/var/log/nginx/access_445.log": [ "main" ],
+        "/var/log/nginx/access_4600.log": [ "access_5446" ],
+        "/var/log/nginx/access_4601.log": [ "access_5446" ],
+        "/var/log/nginx/access_4602.log": [ "access_5446" ],
+        "/var/log/nginx/access_4603.log": [ "access_5446" ],
+        "/var/log/nginx/access_4604.log": [ "access_5446" ],
+        "/var/log/nginx/access_4605.log": [ "access_5446" ],
+        "/var/log/nginx/access_4606.log": [ "access_5446" ],
+        "/var/log/nginx/access_4608.log": [ "access_5446" ],
+        "/var/log/nginx/access_5445.log": [ "access_5446" ],
+        "/var/log/nginx/access_5446.log": [ "access_5446" ],
+        "/var/log/nginx/dns.log": [ "stream_log" ],
+        "/var/log/nginx/imap.log": [ "stream_log" ],
+        "/var/log/nginx/pop3.log": [ "stream_log" ],
+        "/var/log/nginx/smtp.log": [ "stream_log" ],
+        "/var/log/nginx/sftp-key.log": [ "stream_log" ],
+        "/var/log/nginx/sftp-service.log": [ "stream_log" ],
+        "/var/log/nginx/sftp-password.log": [ "stream_log" ],
+        "/var/log/nginx/internal-smtp.log": [ "ssl_stream_log" ],
+        "/var/log/nginx/mail_auth.log": [ "mail_auth" ],
+        "/var/log/nginx/error.log": [ "error", "error_catch_all" ]
+      }
+    },
+    "haproxy": {
+      "logFormats": {
+        "log": {
+          "description": "HAProxy log format and mapping to output properties",
+          "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+) (?<hostname>[^ ]+) (?<service>[^ ]+): (?<ci>.+):(?<cp>.+) (?<fi>.+):(?<fp>.+) (?<bi>.+):(?<bp>.+) (?<si>.+):(?<sp>.+) \\[(?<t>.+)\\] (?<ft>.+) (?<b>.+)/(?<s>.+) (?<Tw>.+)/(?<Tc>.+)/(?<Tt>.+) (?<B>.+) (?<ts>.+) (?<ac>.+)/(?<fc>.+)/(?<bc>.+)/(?<sc>.+)/(?<rc>.+) (?<sq>.+)/(?<bq>.+) ",
+          "type": "regular expression",
+          "confirmMatch": "logEntry.properties.ci != undefined && logEntry.properties.ci != null",
+          "logToOutputMapping": {
+            "senderIdentifier": "logEntry.properties.bi",
+            "receiverIdentifier": "logEntry.properties.si",
+            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.t, \":\", \" \") + replace(messageInfo.collectedAt, RegExp(\"^.*(.{6})$\"), \"$1\"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "eventSource": "eventSource",
+            "size": "logEntry.properties.B",
+            "protocol": "substr(logEntry.properties.ft, indexOf(logEntry.properties.ft, \"-\") + 1)",
+            "environment": "\"PROD\""
+          }
+        },
+        "catch_all": {
+          "description": "HAProxy catch all log format and mapping to output properties",
+          "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+) (?<hostname>[^ ]+) (?<service>[^ ]+): (?<message>.+)$",
+          "type": "regular expression",
+          "logToOutputMapping": {
+            "receiverIdentifier": "messageInfo.srcSrvIP",
+            "timestamp": "replace(replace(toISOString(Date((split(messageInfo.collectedAt, \"-\")[0] - (split(logEntry.properties.datetime, \" \")[0] == \"Dec\" && split(messageInfo.collectedAt, \"-\")[1] == \"01\" ? 1 : 0)) + \" \" + logEntry.properties.datetime + replace(messageInfo.collectedAt, RegExp(\"^.*(.{6})$\"), \"$1\"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+            "eventSource": "eventSource"
+          }
+        }
+      },
+      "fileFormatMapping": {
+        "/var/log/haproxy.log": [ "log", "catch_all" ]
+      }
+    }
+  },
+  "inputFallback": {
+    "default": {
+      "transforms": [
+        {
+          "description": "Decode property named base64EncodedLine, store result in unencodedLine and remove base64EncodedLine",
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "expression": "isObject(messageInfo) && typeof(messageInfo.base64EncodedLine) == \"string\""
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "expression": "base64Decode(messageInfo.base64EncodedLine)",
+              "dstProperty": "messageInfo.unencodedLine"
+            },
+            {
+              "type": "jexl",
+              "expression": "deleteProperty(messageInfo, \"base64EncodedLine\")",
+              "dstProperty": "messageInfo"
+            }
+          ]
+        },
+        {
+          "description": "JSON stringify the property messageInfo",
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "expression": "typeof(messageInfo) != \"undefined\""
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "expression": "padStringifiedJSON(stringify(messageInfo), \"{ \\\"after-:\\\": 1, \\\"after-,\\\": 1 }\")",
+              "dstProperty": "messageInfo"
+            }
+          ]
+        },
+        {
+          "description": "numericize the property size",
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "expression": "typeof(size) == \"string\""
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "expression": "isNaN(parseInt(size)) == true ? 0 : parseInt(size)",
+              "dstProperty": "size"
+            }
+          ]
+        },
+        {
+          "description": "numericize the property trxDuration",
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "expression": "typeof(trxDuration) == \"string\""
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "expression": "isNaN(parseInt(trxDuration)) == true ? -1 : (parseInt(trxDuration) < 100000 ? parseInt(trxDuration) : -1)",
+              "dstProperty": "trxDuration"
+            }
+          ]
+        },
+        {
+          "description": "impose a maximum on property trxDuration",
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "expression": "!isNaN(trxDuration)"
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "expression": "trxDuration > 1000000 ? -1 : trxDuration",
+              "dstProperty": "trxDuration"
+            }
+          ]
+        },
+        {
+          "description": "copy rhTrxId to trxId",
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "expression": "typeof(rhTrxId) != \"undefined\""
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "expression": "rhTrxId",
+              "dstProperty": "trxId"
+            }
+          ]
+        },
+        {
+          "description": "where timestamp is a parsable date, construct a date object and generate a timestamp in the format YYYY-MM-DD hh:mm:ss",
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "expression": "!isNaN(dateParse(timestamp))"
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "expression": "replace(replace(toISOString(Date(timestamp)), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "dstProperty": "timestamp"
+            }
+          ]
+        },
+        {
+          "description": "where timestamp is a string of 14 digits destring, construct a date object and generate a timestamp in the format YYYY-MM-DD hh:mm:ss",
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "expression": "match(timestamp, RegExp(\"^[0-9]{14}$\")) != null"
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "expression": "localToUTCTimestamp(replace(replace(toISOString(Date(substr(timestamp, 0, 4), parseInt(substr(timestamp, 4, 2)) - 1, substr(timestamp, 6, 2), substr(timestamp, 8, 2), substr(timestamp, 10, 2), substr(timestamp, 12, 2))), \"T\", \" \"), RegExp(\".{5}$\"), \"\"))",
+              "dstProperty": "timestamp"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "outputFormats": {
+    "nginx": {
+      "jsonByInputFormat": { 
+        "access_5446": {
+          "trxId": "{{transactionId}}",
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageType": "{{messageType}}",
+          "direction": "{{direction}}",
+          "environment": "{{environment}}",
+          "messageInfo": null
+        },
+        "main": {
+          "trxId": "{{transactionId}}",
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageType": "{{messageType}}",
+          "direction": "{{direction}}",
+          "environment": "{{environment}}",
+          "messageInfo": null
+        },
+        "mail_auth": {
+          "sender": "{{senderIdentifier}}",
+          "senderType": "queueName",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "protocol": "{{protocol}}",
+          "direction": "{{direction}}",
+          "messageInfo": null
+        },
+        "error": {
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "eventSource": "{{eventSource}}",
+          "messageInfo": null
+        },
+        "error_catch_all": {
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "eventSource": "{{eventSource}}",
+          "messageInfo": null
+        }
+      },
+      "jsonByInputSource": {
+        "imap.log": {
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageInfo": null
+        },
+        "pop3.log": {
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageInfo": null
+        },
+        "smtp.log": {
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageInfo": null
+        },
+        "dns.log": {
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageInfo": null
+        },
+        "sftp-key.log": {
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageInfo": null
+        },
+        "sftp-password.log": {
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageInfo": null
+        },
+        "sftp-service.log": {
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageInfo": null
+        },
+        "internal-smtp.log": {
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "status": "{{status}}",
+          "eventSource": "{{eventSource}}",
+          "trxDuration": "{{transactionDuration}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "messageInfo": null
+        }
+      },      
+      "postOperations": [
+        {
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "srcObject": "output",
+                "expression": "typeof(trxDuration) == \"string\" && !isNaN(parseInt(trxDuration))"
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "srcObject": "output",
+              "expression": "parseInt(trxDuration)",
+              "dstProperty": "trxDuration"
+            }
+          ]
+        },
+        {
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "srcObject": "output",
+                "expression": "typeof(size) == \"string\" && !isNaN(parseInt(size))"
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "srcObject": "output",
+              "expression": "parseInt(size)",
+              "dstProperty": "size"
+            }
+          ]
+        },
+        {
+          "actions": [
+            {
+              "type": "jexl",
+              "srcObject": "input",
+              "expression": "stringify(parsedInputToMessageInfo(parsedInput))",
+              "dstProperty": "messageInfo"
+            }
+          ]
+        }
+      ]
+    },
+    "haproxy": {
+      "jsonByInputFormat": {
+        "log": {
+          "sender": "{{senderIdentifier}}",
+          "senderType": "ipAddress",
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "eventSource": "{{eventSource}}",
+          "size": "{{size}}",
+          "protocol": "{{protocol}}",
+          "environment": "{{environment}}",
+          "messageInfo": null
+        },
+        "catch_all": {
+          "receiver": "{{receiverIdentifier}}",
+          "receiverType": "ipAddress",
+          "timestamp": "{{timestamp}}",
+          "eventSource": "{{eventSource}}",
+          "messageInfo": null
+        }
+      },
+      "postOperations": [
+        {
+          "conditions": {
+            "all": [
+              {
+                "type": "jexl",
+                "srcObject": "output",
+                "expression": "typeof(size) == \"string\" && !isNaN(parseInt(size))"
+              }
+            ]
+          },
+          "actions": [
+            {
+              "type": "jexl",
+              "srcObject": "output",
+              "expression": "parseInt(size)",
+              "dstProperty": "size"
+            }
+          ]
+        },
+        {
+          "actions": [
+            {
+              "type": "jexl",
+              "srcObject": "input",
+              "expression": "stringify(parsedInputToMessageInfo(parsedInput))",
+              "dstProperty": "messageInfo"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

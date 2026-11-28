@@ -1,0 +1,359 @@
+"use strict";
+
+const parse = require("json-templates");
+const path = require("path");
+
+var app,
+    appSet,
+    luxon,
+    exprEng,
+    logHandlers,
+    splitProperties,
+    evaluateNamesSync,
+    properties;
+
+module.exports.setProperties = (v) => { properties = v; };
+
+module.exports.init = (argApp, argLuxon, argEE, argLH) => {
+  app = argApp;
+  appSet = app.settings;
+  luxon = argLuxon;
+  exprEng = argEE;
+  logHandlers = argLH;
+
+  var ps = require("./" + path.basename(appSet.resources.js.propertySplitter));
+  splitProperties = ps.splitProperties;
+  evaluateNamesSync = ps.evaluateNamesSync;
+};
+
+module.exports.handleLineOnCondition = handleLineOnCondition;
+module.exports.parseInput = parseInput;
+module.exports.fallbackHandler = fallbackHandler;
+
+class LineParser {
+  #line;
+  #parsedLine = null;
+
+  constructor(line) {
+    this.#line = line;
+  }
+
+  getLine() {
+    return this.#line;
+  }
+
+  getParsedLine() {
+    return this.#parsedLine;
+  }
+
+  isParsable() {
+    for (var keys = Object.keys(logHandlers.lineParsers), i = 0; i < keys.length && !this.#parsedLine; i++)
+      this.#parsedLine = logHandlers.lineParsers[keys[i]](this.#line);
+
+    return this.#parsedLine !== null;
+  }
+}
+
+function handleLineOnCondition(line, logHandler, result) {
+  if (line.length > 0 || appSet.refresh.parseEmptyLines) {
+    var transformation = handleParsedLine(logHandler, new LineParser(line));
+    if (transformation) result.push(transformation);
+  }
+}
+
+function handleParsedLine(logHandler, parser) {
+  var result = {};
+
+  if (parser.isParsable()) {
+    if (permitTransform(parser))
+      result = transformParsedLine(logHandler, parser);
+  } else {
+    // Decide what is to be done
+    //
+    // 1. Should data make it through to Firehose?
+    // - allow unparsable line to pass along through to Firehose
+    // - do not pass along through unparsable line to Firehose
+    //
+    // 2. Do we log or bring this to someone's attention?
+    // - log to cloudwatch that this unparsable content was encountered
+    // - send a Slack alert
+    // - fire off a PagerDuty alarm
+    //
+    // 3. If call to Slack or PagerDuty failed do we log this?
+    // - log to cloudwatch that attempt to raise alert/alarm failed
+    //
+    // 4. Perform condition-action processing?
+    result = {
+      "unparsable": parser.getLine(),
+      ...app.trxMetaInfo(app, luxon)
+    };
+  }
+
+  if (appSet.refresh.cleanseResult) result = cleanse(result);
+
+  return Object.keys(result).length > 0 ? JSON.stringify(result) : null;
+}
+
+function permitTransform(parser) {
+  var arn = app.currentExecution.event.deliveryStreamArn,
+      typedExpression = appSet.config.eventToStreamMapping[arn];
+
+  return !typedExpression || exprEng.evaluateSync(typedExpression, parser.getParsedLine());
+}
+
+function cleanse(obj) {
+  delete obj.unparsable;
+  delete obj.errorProcessing;
+  delete obj.errorMessage;
+  delete obj.errorStack;
+  delete obj.interceptorMetadata;
+  delete obj.awsRequestId; // new object structure will make this unnecessary
+  //delete obj.config; // config was moved to under interceptorMetadata
+
+  return obj;
+}
+
+function transformParsedLine(logHandler, parser) {
+  var processed,
+      result;
+
+  try {
+    if ((appSet.config.inputFormats[parser.getParsedLine().eventSource] ?? {}).passThrough) { // we may not need/want this if logHandler.handle and transformToUniversalLog lets input JSON event to pass through without alteration, however this makes it clear and simple
+      result = parser.getParsedLine();
+      
+    // whatever use of a rules engine goes in the else below will need to be place here too
+    } else {
+      processed = logHandler.handle(parser.getParsedLine().eventSource, parser.getParsedLine());
+
+    // Calling the condition-action will likely be right before the return statement for this function and not here
+    //
+    // hook for condition-action processing
+    //
+    // what to pass to condition-action engine
+    // - pre-transformed record (don't know how this would be used, but don't constrain condition composer by our lack of imagination)
+    // - post-transformed record
+
+    // Include the condition-action engine in the interceptor or pass record for evaluation via SQS
+    //
+    // Together
+    // Pros
+    // - action can include: do not include record in Universal Logging
+    //
+    // Cons
+    // - if evaluation processing fails it is possible records fail to make it through to Universal Logging
+    //
+    // to avoid the con we can use the following approach
+    //
+    // try {
+    //   const ConAct = require("...JS FILE...");
+    //   new ConAct.startEngine().evaluateAndAct(parser.getParsedLine(), result);
+    // } catch (e) {
+    //   ...LOG EXCEPTION...
+    // }
+    //
+    // What this accomplishes is all the javascript implementing the condition-action engine is in a separate JS file so
+    // any basic syntax errors and failures loading a module will not occur at parse or initialization of this script that
+    // makes use of the condition-action engine. Instead the failure occurs at the time of executing these statements.
+    //
+    // Separate
+    // Pros
+    // - if evaluation processing fails message remains on SQS and will be consumed later
+    //
+    // Cons
+    // - action can not stop record being included in Universal Logging (without hanging this lambda waiting on SQS record being processed, or re-design!)
+    //
+    // A re-design to consider, instead of feeding to Firehose instead use SQS where the SQS consumer has the task of feeding to Firehose.
+    // The benefit of this is that we gain the resilience of SQS
+    //
+    // The idea of a re-design is all well and good but there's existing implementations that feed directly to Firehose so to intercept all submissions
+    // (right now) will need to do it via the Firehose lambda transformer
+
+      result = transformToUniversalLog(processed);
+      
+      // place rules engine before and after transformation?
+    }
+
+    if (filterOutput(result)) result = {};
+  } catch (e) {
+    if (appSet.refresh.debug)
+      console.error({ "errorProcessing": parser.getLine(), "e": e });
+    result = {
+      "errorProcessing": parser.getLine(),
+      "errorMessage": e.message,
+      "errorStack": e.stack,
+      ...app.trxMetaInfo(app, luxon)
+    };
+  }
+
+  return result;
+}
+
+function filterOutput(obj) {
+  return exprEng.evaluateByJexlSync(appSet.config.outputFilters[obj.eventSource] ?? "false", obj);
+}
+
+function parseInput(input, key, handlers) {
+  return buildOutput(input, performParse(input, handlers[key], (input.messageInfo.unencodedLine ?? Buffer.from(input.messageInfo.base64EncodedLine, "base64").toString()).replace(/\n$/, "")));
+}
+
+function fallbackHandler(obj) {
+  var output = appSet.refresh.cloneObject(obj),
+      ioObj = { "input": obj, "initialOutput": obj },
+      fallback = appSet.config.inputFallback.eventSource[obj.eventSource] ?? appSet.config.inputFallback.default;
+
+  fallback.transforms.forEach((elem) => performActionOnCondition(elem, ioObj, output));
+
+  // place rules engine before and after transformation?
+
+  return { "parsedInput": output, "inputFormat": null };
+}
+
+function performParse(input, handler, logEntry) {
+  var parsedLogEntry = { "line": logEntry },
+      parsers = handler.parsers(),
+      fileFormats = handler.fileFormats(input.messageInfo.srcLogFile);
+
+  for (var i = 0, format; format = fileFormats[i], i < fileFormats.length && !parsedLogEntry.format; i++)
+    if (executeParse(parsedLogEntry, logEntry, parsers[format]) && i === fileFormats.length - 1 || setLogFormat(parsedLogEntry, input, format))
+      parsedLogEntry.format = format;
+
+  if (appSet.refresh.debug)
+    logFailedParse(parsedLogEntry, fileFormats, parsers);
+
+  return parsedLogEntry;
+}
+
+function executeParse(parsedLogEntry, logEntry, parser) {
+  try {
+    logHandlers.parserLambdaByType[parser.type](parsedLogEntry, logEntry, parser);
+  } catch (e) {
+    console.error({ "errorReason": "unknown format type", "format": parser.formatName, "type": parser.type });
+  }
+
+  return true;
+}
+
+function setLogFormat(parsedLogEntry, input, format) {
+  if (!parsedLogEntry.hasOwnProperty("properties"))
+    return false;
+  var inputFormat = appSet.config.inputFormats[input.eventSource].logFormats[format];
+
+  return exprEng.evaluateByJexlSync(inputFormat.confirmMatch, { [inputFormat.logEntryName]: parsedLogEntry });
+}
+
+function logFailedParse(parsedLogEntry, fileFormats, parsers) {
+  if (!parsedLogEntry.hasOwnProperty("properties")) {
+    for (var i = 0, parser; parser = parsers[fileFormats[i]], i < fileFormats.length; i++)
+      console.error(buildMissingPropertiesObject(parser));
+    console.error({ "errorReason": "properties missing", "parsedLogEntry": parsedLogEntry });
+  }
+}
+
+function buildMissingPropertiesObject(parser) {
+  var result = { "errorReason": "properties missing and unknown format type", "format": parser.formatName, "type": parser.type };
+
+  if (logHandlers.parserMappingByType.hasOwnProperty(parser.type))
+    result = parse(logHandlers.missingPropertiesTemplate)({ "parser": exprEng.evaluateByJexlSync(logHandlers.parserMappingByType[parser.type], parser) });
+
+  return result;
+}
+
+function buildOutput(input, parsedLogEntry) {
+  var parsedInput = appSet.refresh.cloneObject(input),
+      inputFormat = appSet.config.inputFormats[input.eventSource].logFormats[parsedLogEntry.format];
+
+  delete parsedInput.messageInfo.unencodedLine;
+  delete parsedInput.messageInfo.base64EncodedLine;
+  parsedInput[inputFormat.logEntryName] = parsedLogEntry;
+
+  return { "parsedInput": parsedInput, "inputFormat": inputFormat };
+}
+
+function transformToUniversalLog(result) {
+  var obj = result.parsedInput;
+
+  if (result.inputFormat) {
+    var outputFormats = appSet.config.outputFormats[obj.eventSource],
+        template = getTemplate(result, obj[result.inputFormat.logEntryName], outputFormats),
+        metadata = obj.interceptorMetadata;
+
+    delete obj.interceptorMetadata;
+
+    (obj = postOperations(parse(template)(buildContext(result, obj)), outputFormats, result)).interceptorMetadata = metadata;
+  }
+
+  return obj;
+}
+
+function buildContext(result, jexlContext) {
+  var context = {};
+
+  Object.entries(result.inputFormat.logToOutputMapping).forEach(([k, v]) => {
+    context[k] = exprEng.evaluateByJexlSync(v, jexlContext);
+  });
+
+  return context;
+}
+
+function getTemplate(result, logEntry, outputFormats) {
+  var key = result.parsedInput.messageInfo.srcLogFile + ":" + logEntry.format;
+
+  try {
+    return outputFormats.jsonTemplates[key].template;
+  } catch (e) {
+    return (outputFormats.jsonTemplates[key] = { template: findTemplate(result, logEntry, outputFormats) }).template;
+  }
+}
+
+function findTemplate(result, logEntry, outputFormats) {
+  try {
+    return outputFormats.jsonByInputSource[path.basename(result.parsedInput.messageInfo.srcLogFile)].template;
+  } catch (e) {
+    try {
+      return outputFormats.jsonByInputFormat[logEntry.format].template;
+    } catch (f) {
+      return { "universalLogTemplateMissing": true, "parsedInput": result.parsedInput };
+    }
+  }
+}
+
+function postOperations(obj, outputFormats, input) {
+  var ioObj = { "input": input, "initialOutput": appSet.refresh.cloneObject(obj) };
+
+  outputFormats.postOperations.forEach((elem) => performActionOnCondition(elem, ioObj, obj));
+
+  return obj;
+}
+
+function performActionOnCondition(elem, ioObj, obj) {
+  if (evaluateConditions(elem.conditions, ioObj, obj))
+    elem.actions.forEach((action) => setProperty(action, ioObj, obj));
+}
+
+function evaluateConditions(conditions, ioObj, output) {
+  var obj = { "all": true, "any": false, "input": ioObj.input, "output": output, "initialOutput": ioObj.initialOutput, "result": null };
+
+  Object.entries(conditions).forEach(([k, v]) => {
+    for (var i = 0, elem; elem = v[i], obj[k] = (k === "all" ? obj.result ?? true & obj.all : obj.result ?? false | obj.any), i < v.length; i++)
+      obj.result = exprEng.evaluateSync(elem, obj[elem.srcObject]);
+  });
+
+  return obj.all && (conditions.any.length == 0 || obj.any);
+}
+
+function setProperty(elem, ioObj, output) {
+  if (typeof(elem.dstProperty) === "string")
+    (elem = appSet.refresh.cloneObject(elem)).dstProperty = evaluateNamesSync(splitProperties(elem.dstProperty), exprEng.evaluateByJexlSync);
+  if (elem.dstProperty.length === 1)
+    output[elem.dstProperty[0]] = exprEng.evaluateSync(elem, ioObj[elem.srcObject] ?? ioObj.initialOutput);
+  else
+    subProperty(elem, ioObj, output);
+}
+
+function subProperty(elem, ioObj, output) {
+  var baseProperty = elem.dstProperty.shift();
+
+  if (output[baseProperty] === null || typeof(output[baseProperty]) !== "object")
+    output[baseProperty] = {};
+  setProperty(elem, ioObj, output[baseProperty]);
+}

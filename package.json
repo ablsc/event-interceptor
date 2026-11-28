@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "async": "^3.2.3",
+    "aws-sdk": "^2.1105.0",
+    "canonicalize": "^2.0.0",
+    "clone-deep": "^4.0.1",
+    "jexl": "^2.3.0",
+    "json-templates": "^4.2.0",
+    "luxon": "^2.3.1",
+    "nginxparser": "^2.1.0",
+    "ajv": "^8.12.0"
+  }
+}

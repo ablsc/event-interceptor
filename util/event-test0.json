@@ -1,0 +1,12 @@
+{
+  "invocationId": "27dbfca7-7a3b-4135-9a0c-8ee48f060307",
+  "deliveryStreamArn": "arn:aws:firehose:us-east-1:272817238322:deliverystream/Universal_Logging",
+  "region": "us-east-1",
+  "records": [
+    {
+      "recordId": "49619883488563229300504342578210243695026783754750263298000000",
+      "approximateArrivalTimestamp": 1649438826936,
+      "data": "eyJyZWNlaXZlciI6ICJ2aHMucHJvZC5hZHQuaXJoQGhlYWx0aGllbmV2YWRhLmhlYWx0aGJ1cy5yb3NldHRhaGVhbHRoLm5ldCIsICJzZW5kZXIiOiAibWxscC5uZXZhZGFoaWUudmhzLmFkdC4yMDA2IiwgInByb3RvY29sIjogImhsNyIsICJtZXNzYWdlVHlwZSI6ICJhZHQiLCAiZXZlbnRTb3VyY2UiOiAibWlydGgiLCAibWVzc2FnZUluZm8iOiBbeyJNU0guOSI6ICJBRFReQTA4In1dLCAidGltZXN0YW1wIjogIjIwMjIwNDA4MTMyNjM1IiwgInJoVHJ4SWQiOiAiZjYzM2M2NzUtYjllOS00NjhlLWE5YjEtNDMzODU1YTBhM2Q4IiwgInNpemUiOiAxMjQyLCAiY3VzdG9tZXJJZCI6ICJuZXZhZGFoaWUiLCAic3RhdHVzIjogInN1Y2Nlc3MiLCAiZXJyb3IiOiAiIn0K"
+    }
+  ]
+}

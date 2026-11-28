@@ -1,0 +1,1323 @@
+{
+    "testGroups": [
+        {
+            "jsonProperty": "eventToStreamMapping[\"arn:aws:firehose:us-east-1:272817238322:deliverystream/KDS-S3-rVd1y\"].expression",
+            "tests": [
+                {
+                    "ID": "1.1",
+                    "input": {
+                        "eventSource": "nginx",
+                        "messageInfo": {
+                            "srcLogFile": "/var/log/nginx/access_443.log"
+                        }
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "1.2",
+                    "input": {
+                        "eventSource": "nginx",
+                        "messageInfo": {
+                            "srcLogFile": "/var/log/nginx/access_4600.log"
+                        }
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "1.3",
+                    "input": {
+                        "eventSource": "nginx",
+                        "messageInfo": {
+                            "srcLogFile": "/var/log/nginx/access_5446.log"
+                        }
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "1.4",
+                    "input": {
+                        "eventSource": "haproxy",
+                        "messageInfo": {
+                            "srcLogFile": "/var/log/nginx/access_5446.log"
+                        }
+                    },
+                    "expectedResult": false
+                },
+                {
+                    "ID": "1.5",
+                    "input": {
+                        "eventSource": "nginx",
+                        "messageInfo": {
+                            "srcLogFile": "/var/log/nginx/access_442.log"
+                        }
+                    },
+                    "expectedResult": false
+                },
+                {
+                    "ID": "1.6",
+                    "input": {
+                        "eventSource": "haproxy",
+                        "messageInfo": {
+                            "srcLogFile": "/var/log/nginx/access_442.log"
+                        }
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.confirmMatch",
+            "tests": [
+                {
+                    "ID": "2.1",
+                    "input": {
+                        "logEntry": {
+                          "properties": {
+                              "log_format": "access_5446"
+                          }
+                        }
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "2.2",
+                    "input": {
+                        "logEntry": {
+                          "properties": {
+                              "log_format": "access_5445"
+                          }
+                        }
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.transactionId",
+            "tests": [
+                {
+                    "ID": "3.1",
+                    "input": {
+                        "logEntry": {
+                          "properties": {
+                              "request_id": "AAA"
+                          }
+                        }
+                    },
+                    "expectedResult": "AAA"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.senderIdentifier",
+            "tests": [
+                {
+                    "ID": "4.1",
+                    "input": {
+                        "logEntry": {
+                          "properties": {
+                            "remote_addr": "BBB"
+                          }
+                        }
+                    },
+                    "expectedResult": "BBB"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.receiverIdentifier",
+            "tests": [
+                {
+                    "ID": "5.1",
+                    "input": {
+                        "messageInfo": {
+                          "srcSrvIP": "CCC"
+                        }
+                    },
+                    "expectedResult": "CCC"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.timestamp",
+            "tests": [
+                {
+                    "ID": "6.1",
+                    "input": {
+                        "logEntry": {
+                          "properties": {
+                            "time_local": "06/Nov/2014:19:10:38 -0500"
+                          }
+                        }
+                    },
+                    "expectedResult": "2014-11-07 00:10:38"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.status",
+            "tests": [
+                {
+                    "ID": "7.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "status": "DDD"
+                            }
+                        }
+                    },
+                    "expectedResult": "DDD"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.eventSource",
+            "tests": [
+                {
+                    "ID": "8.1",
+                    "input": {
+                        "eventSource": "EEE"
+                    },
+                    "expectedResult": "EEE"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.transactionDuration",
+            "tests": [
+                {
+                    "ID": "9.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "request_time": "0.001"
+                            }
+                        }
+                    },
+                    "expectedResult": 1
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.size",
+            "tests": [
+                {
+                    "ID": "10.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "request_length": "2",
+                                "body_bytes_sent": "10"
+                            }
+                        }
+                    },
+                    "expectedResult": 12
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.protocol",
+            "tests": [
+                {
+                    "ID": "11.1",
+                    "input": { },
+                    "expectedResult": "HTTPS"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.messageType",
+            "tests": [
+                {
+                    "ID": "12.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "request": "POST /service/iti55 HTTP/1.1"
+                            }
+                        }
+                    },
+                    "expectedResult": "iti55"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.direction",
+            "tests": [
+                {
+                    "ID": "13.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "remote_addr": "1.1.1.1"
+                            }
+                        }
+                    },
+                    "expectedResult": "IN"
+                },
+                {
+                    "ID": "13.2",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "remote_addr": "34.196.15.71"
+                            }
+                        }
+                    },
+                    "expectedResult": "INTERNAL"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.access_5446.logToOutputMapping.environment",
+            "tests": [
+                {
+                    "ID": "14.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "5446"
+                            }
+                        }
+                    },
+                    "expectedResult": "PROD"
+                },
+                {
+                    "ID": "14.2",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "5445"
+                            }
+                        }
+                    },
+                    "expectedResult": "TEST"
+                },
+                {
+                    "ID": "14.3",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "4601"
+                            }
+                        }
+                    },
+                    "expectedResult": "PROD"
+                },
+                {
+                    "ID": "14.4",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "4602"
+                            }
+                        }
+                    },
+                    "expectedResult": "TEST"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.transactionId",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.senderIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.receiverIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.timestamp",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.status",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.eventSource",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.transactionDuration",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.size",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.protocol",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.messageType",
+            "tests": [
+                {
+                    "ID": "15.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "upstream_addr": "unix:/var/run/haproxy.sock.pdq"
+                            }
+                        }
+                    },
+                    "expectedResult": "pdq"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.direction",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.main.logToOutputMapping.environment",
+            "tests": [
+                {
+                    "ID": "16.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "445"
+                            }
+                        }
+                    },
+                    "expectedResult": "TEST"
+                },
+                {
+                    "ID": "16.2",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "443"
+                            }
+                        }
+                    },
+                    "expectedResult": "PROD"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.ssl_stream_log.logToOutputMapping.senderIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.ssl_stream_log.logToOutputMapping.receiverIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.ssl_stream_log.logToOutputMapping.timestamp",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.ssl_stream_log.logToOutputMapping.status",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.ssl_stream_log.logToOutputMapping.eventSource",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.ssl_stream_log.logToOutputMapping.transactionDuration",
+            "tests": [
+                {
+                    "ID": "17.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "session_time": "0.003"
+                            }
+                        }
+                    },
+                    "expectedResult": 3
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.ssl_stream_log.logToOutputMapping.size",
+            "tests": [
+                {
+                    "ID": "18.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "bytes_received": "3",
+                                "bytes_sent": "20"
+                            }
+                        }
+                    },
+                    "expectedResult": 23
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.ssl_stream_log.logToOutputMapping.protocol",
+            "tests": [
+                {
+                    "ID": "19.1",
+                    "input": { },
+                    "expectedResult": "SMTP"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.stream_log.logToOutputMapping.senderIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.stream_log.logToOutputMapping.receiverIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.stream_log.logToOutputMapping.timestamp",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.stream_log.logToOutputMapping.status",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.stream_log.logToOutputMapping.eventSource",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.stream_log.logToOutputMapping.transactionDuration",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.stream_log.logToOutputMapping.size",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.stream_log.logToOutputMapping.protocol",
+            "tests": [
+                {
+                    "ID": "20.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "53"
+                            }
+                        }
+                    },
+                    "expectedResult": "DNS"
+                },
+                {
+                    "ID": "20.2",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "7392"
+                            }
+                        }
+                    },
+                    "expectedResult": "SMTP"
+                },
+                {
+                    "ID": "20.3",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "7390"
+                            }
+                        }
+                    },
+                    "expectedResult": "IMAP"
+                },
+                {
+                    "ID": "20.4",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "7391"
+                            }
+                        }
+                    },
+                    "expectedResult": "POP3"
+                },
+                {
+                    "ID": "20.5",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "server_port": "23" 
+                            }
+                        }
+                    },
+                    "expectedResult": "SFTP"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.mail_auth.logToOutputMapping.senderIdentifier",
+            "tests": [
+                {
+                    "ID": "21.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "http_auth_user": "SSS"
+                            }
+                        }
+                    },
+                    "expectedResult": "SSS"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.mail_auth.logToOutputMapping.receiverIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.mail_auth.logToOutputMapping.timestamp",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.mail_auth.logToOutputMapping.status",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.mail_auth.logToOutputMapping.eventSource",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.mail_auth.logToOutputMapping.protocol",
+            "tests": [
+                {
+                    "ID": "22.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "http_auth_protocol": "WWW"
+                            }
+                        }
+                    },
+                    "expectedResult": "WWW"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.mail_auth.logToOutputMapping.direction",
+            "tests": [
+                {
+                    "ID": "23.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "http_client_ip": "1.1.1.1"
+                            }
+                        }
+                    },
+                    "expectedResult": "IN"
+                },
+                {
+                    "ID": "23.2",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "http_client_ip": "34.196.15.71"
+                            }
+                        }
+                    },
+                    "expectedResult": "INTERNAL"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.error.confirmMatch",
+            "tests": [
+                {
+                    "ID": "24.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "client": ""
+                            }
+                        }
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "24.2",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "client": null
+                            }
+                        }
+                    },
+                    "expectedResult": false
+                },
+                {
+                    "ID": "24.3",
+                    "input": {
+                        "logEntry": {
+                            "properties": { }
+                        }
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.error.logToOutputMapping.senderIdentifier",
+            "tests": [
+                {
+                    "ID": "25.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "client": "XXX"
+                            }
+                        }
+                    },
+                    "expectedResult": "XXX"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.error.logToOutputMapping.receiverIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.error.logToOutputMapping.timestamp",
+            "tests": [
+                {
+                    "ID": "26.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "datetime": "06/Nov/2014 19:10:38 -0500"
+                            }
+                        }
+                    },
+                    "expectedResult": "2014-11-07 00:10:38"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.error.logToOutputMapping.eventSource",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.error_catch_all.logToOutputMapping.receiverIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.error_catch_all.logToOutputMapping.timestamp",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.nginx.logFormats.error_catch_all.logToOutputMapping.eventSource",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.log.confirmMatch",
+            "tests": [
+                {
+                    "ID": "27.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "ci": "unix"
+                            }
+                        }
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "27.2",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "ci": null
+                            }
+                        }
+                    },
+                    "expectedResult": false
+                },
+                {
+                    "ID": "27.3",
+                    "input": {
+                        "logEntry": {
+                            "properties": { }
+                        }
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.log.logToOutputMapping.senderIdentifier",
+            "tests": [
+                {
+                    "ID": "28.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "bi": "ccc"
+                            }
+                        }
+                    },
+                    "expectedResult": "ccc"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.log.logToOutputMapping.receiverIdentifier",
+            "tests": [
+                {
+                    "ID": "29.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "si": "ddd"
+                            }
+                        }
+                    },
+                    "expectedResult": "ddd"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.log.logToOutputMapping.timestamp",
+            "tests": [
+                {
+                    "ID": "30.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "t": "06/Nov/2014:19:10:38.231"
+                            }
+                        },
+                        "messageInfo": {
+                            "collectedAt": "2014-11-06T19:10:38-05:00"
+                        }
+                    },
+                    "expectedResult": "2014-11-07 00:10:38"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.log.logToOutputMapping.eventSource",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.log.logToOutputMapping.size",
+            "tests": [
+                {
+                    "ID": "31.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "B": "1"
+                            }
+                        }
+                    },
+                    "expectedResult": "1"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.log.logToOutputMapping.protocol",
+            "tests": [
+                {
+                    "ID": "32.1",
+                    "input": {
+                        "logEntry": {
+                            "properties": {
+                                "ft": "fe-smtp"
+                            }
+                        }
+                    },
+                    "expectedResult": "smtp"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.log.logToOutputMapping.environment",
+            "tests": [
+                {
+                    "ID": "33.1",
+                    "input": { },
+                    "expectedResult": "PROD"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.catch_all.logToOutputMapping.receiverIdentifier",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.catch_all.logToOutputMapping.timestamp",
+            "tests": [
+                {
+                    "ID": "34.1",
+                    "input": {
+                        "messageInfo": {
+                            "collectedAt": "2024-03-20T11:12:23-04:00"
+                        },
+                        "logEntry": {
+                            "properties": {
+                                "datetime": "Mar 20 11:12:23"
+                            }
+                        }
+                    },
+                    "expectedResult": "2024-03-20 15:12:23"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFormats.haproxy.logFormats.catch_all.logToOutputMapping.eventSource",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[0].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "35.1",
+                    "input": {
+                        "messageInfo": {
+                            "base64EncodedLine": ""
+                        }
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "35.2",
+                    "input": {
+                        "messageInfo": {
+                            "base64EncodedLine": 0
+                        }
+                    },
+                    "expectedResult": false
+                },
+                {
+                    "ID": "35.3",
+                    "input": {
+                        "messageInfo": []
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[0].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "36.1",
+                    "input": {
+                        "messageInfo": {
+                            "base64EncodedLine": "dGVzdA=="
+                        }
+                    },
+                    "expectedResult": "test"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[0].actions[1].expression",
+            "evalExpressionFormat": "stringify({{expression}})",
+            "tests": [
+                {
+                    "ID": "37.1",
+                    "input": {
+                        "messageInfo": {
+                            "base64EncodedLine": ""
+                        }
+                    },
+                    "expectedResult": "{}"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[1].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "38.1",
+                    "input": {
+                        "messageInfo": { }
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "38.2",
+                    "input": {
+                        "messageInfo": [ ]
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "38.3",
+                    "input": {
+                        "messageInfo": null
+                    },
+                    "expectedResult": true
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[1].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "39.1",
+                    "input": {
+                        "messageInfo": {"abc":"def","ghi":"jkl"}
+                    },
+                    "expectedResult": "{\"abc\": \"def\", \"ghi\": \"jkl\"}"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[2].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "40.1",
+                    "input": {
+                        "size": "1"
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "40.2",
+                    "input": {
+                        "size": 1
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[2].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "41.1",
+                    "input": {
+                        "size": "1"
+                    },
+                    "expectedResult": 1
+                },
+                {
+                    "ID": "41.2",
+                    "input": {
+                        "size": "a"
+                    },
+                    "expectedResult": 0
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[3].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "42.1",
+                    "input": {
+                        "trxDuration": "1"
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "42.2",
+                    "input": {
+                        "trxDuration": 1
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[3].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "43.1",
+                    "input": {
+                        "trxDuration": "1"
+                    },
+                    "expectedResult": 1
+                },
+                {
+                    "ID": "43.2",
+                    "input": {
+                        "trxDuration": "100000"
+                    },
+                    "expectedResult": -1
+                },
+                {
+                    "ID": "43.3",
+                    "input": {
+                        "trxDuration": "a"
+                    },
+                    "expectedResult": -1
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[4].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "44.1",
+                    "input": {
+                        "trxDuration": 1
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "44.2",
+                    "input": {
+                        "trxDuration": "a"
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[4].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "45.1",
+                    "input": {
+                        "trxDuration": 1
+                    },
+                    "expectedResult": 1
+                },
+                {
+                    "ID": "45.2",
+                    "input": {
+                        "trxDuration": 1000001
+                    },
+                    "expectedResult": -1
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[5].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "46.1",
+                    "input": {
+                        "rhTrxId": "hhh"
+                    },
+                    "expectedResult": true
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[5].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "47.1",
+                    "input": {
+                        "rhTrxId": "iii"
+                    },
+                    "expectedResult": "iii"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[6].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "48.1",
+                    "input": {
+                        "timestamp": "2015-02-07T13:28:17-05:00"
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "48.2",
+                    "input": {
+                        "timestamp": "invalid"
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[6].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "49.1",
+                    "input": {
+                        "timestamp": "2015-02-07T13:28:17-05:00"
+                    },
+                    "expectedResult": "2015-02-07 18:28:17"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[7].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "50.1",
+                    "input": {
+                        "timestamp": "20141106191038"
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "50.2",
+                    "input": {
+                        "timestamp": ""
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "inputFallback.default.transforms[7].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "51.1",
+                    "input": {
+                        "timestamp": "20141106191038"
+                    },
+                    "expectedResult": "2014-11-07 00:10:38"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "outputFormats.nginx.postOperations[0].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "52.1",
+                    "input": {
+                        "trxDuration": "1"
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "52.2",
+                    "input": {
+                        "trxDuration": 1
+                    },
+                    "expectedResult": false
+                },
+                {
+                    "ID": "52.3",
+                    "input": {
+                        "trxDuration": "a"
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "outputFormats.nginx.postOperations[0].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "53.1",
+                    "input": {
+                        "trxDuration": "1"
+                    },
+                    "expectedResult": 1
+                }
+            ]
+        },
+        {
+            "jsonProperty": "outputFormats.nginx.postOperations[1].conditions.all[0].expression",
+            "tests": [
+                {
+                    "ID": "54.1",
+                    "input": {
+                        "size": "1"
+                    },
+                    "expectedResult": true
+                },
+                {
+                    "ID": "54.2",
+                    "input": {
+                        "size": 1
+                    },
+                    "expectedResult": false
+                },
+                {
+                    "ID": "54.3",
+                    "input": {
+                        "size": "a"
+                    },
+                    "expectedResult": false
+                }
+            ]
+        },
+        {
+            "jsonProperty": "outputFormats.nginx.postOperations[1].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "55.1",
+                    "input": {
+                        "size": "1"
+                    },
+                    "expectedResult": 1
+                }
+            ]
+        },
+        {
+            "jsonProperty": "outputFormats.nginx.postOperations[2].actions[0].expression",
+            "tests": [
+                {
+                    "ID": "56.1",
+                    "input": {
+                        "parsedInput": {
+                            "eventSource": "nginx",
+                            "messageInfo": { "property": "value" },
+                            "test": "1,2,3"
+                        }
+                    },
+                    "expectedResult": "{\"property\":\"value\",\"test\":\"1,2,3\"}"
+                }
+            ]
+        },
+        {
+            "jsonProperty": "outputFormats.haproxy.postOperations[0].conditions.all[0].expression",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "outputFormats.haproxy.postOperations[0].actions[0].expression",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        },
+        {
+            "jsonProperty": "outputFormats.haproxy.postOperations[1].actions[0].expression",
+            "description": "no need to test as expression referred to by property already seen and tested",
+            "tests": [ ]
+        }
+    ]
+}

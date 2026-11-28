@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "http://rosettahealth.net/schemas/event-log-interceptor-defs.json",
+  "definitions": {
+    "transforms": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "conditions": {
+              "type": "object",
+              "properties": {
+                "all": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "expression": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ],
+                  "minItems": 1
+                },
+                "any": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "expression": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ],
+                  "minItems": 1
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "all"
+                  ]
+                },
+                {
+                  "required": [
+                    "any"
+                  ]
+                }
+              ]
+            },
+            "actions": {
+              "type": "array",
+              "items": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "expression": {
+                      "type": "string"
+                    },
+                    "dstProperty": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ],
+              "minItems": 1
+            }
+          },
+          "required": [
+            "actions"
+          ]
+        }
+      ],
+      "minItems": 0
+    },
+    "postOperations": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "conditions": {
+              "type": "object",
+              "properties": {
+                "all": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "srcObject": {
+                          "type": "string"
+                        },
+                        "expression": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ],
+                  "minItems": 1
+                },
+                "any": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "srcObject": {
+                          "type": "string"
+                        },
+                        "expression": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ],
+                  "minItems": 1
+                }
+              }
+            },
+            "actions": {
+              "type": "array",
+              "items": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "srcObject": {
+                      "type": "string"
+                    },
+                    "expression": {
+                      "type": "string"
+                    },
+                    "dstProperty": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ],
+              "minItems": 1
+            }
+          },
+          "required": [
+            "actions"
+          ]
+        }
+      ],
+      "minItems": 0
+    }
+  }
+}

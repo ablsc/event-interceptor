@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "http://rosettahealth.net/schemas/event-log-interceptor.json",
+  "title": "event log interceptor JSON schema",
+  "description": "JSON schema for the configuration of the event log interceptor",
+  "type": "object",
+  "properties": {
+    "eventToStreamMapping": {
+      "type": "object",
+      "patternProperties": {
+        "^arn:aws:firehose:.*$": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "expression": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "expression"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "inputFormats": {
+      "type": "object",
+      "patternProperties": {
+        "^.*$": {
+          "type": "object",
+          "properties": {
+            "logFormats": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {
+                  "type": "object",
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "logEntryName": {
+                      "type": "string"
+                    },
+                    "confirmMatch": {
+                      "type": "string"
+                    },
+                    "logToOutputMapping": {
+                      "type": "object",
+                      "patternProperties": {
+                        "^.*$": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "format",
+                    "type",
+                    "logToOutputMapping"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "fileFormatMapping": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "minItems": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "inputFallback": {
+      "type": "object",
+      "properties": {
+        "eventSource": {
+          "type": "object",
+          "patternProperties": {
+            "^.*$": {
+              "type": "object",
+              "properties": {
+                "transforms": {
+                  "$ref": "event-log-interceptor-defs.json#/definitions/transforms"
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "default": {
+          "type": "object",
+          "properties": {
+            "transforms": {
+              "$ref": "event-log-interceptor-defs.json#/definitions/transforms"
+            }
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "eventSource"
+          ]
+        },
+        {
+          "required": [
+            "default"
+          ]
+        }
+      ]
+    },
+    "outputFormats": {
+      "type": "object",
+      "patternProperties": {
+        "^.*$": {
+          "type": "object",
+          "properties": {
+            "jsonByInputFormat": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {
+                  "type": "object",
+                  "patternProperties": {
+                    "messageInfo": {
+                      "type": "null"
+                    },
+                    "^(?!messageInfo$).*$": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "jsonByInputSource": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {
+                  "type": "object",
+                  "patternProperties": {
+                    "messageInfo": {
+                      "type": "null"
+                    },
+                    "^(?!messageInfo$).*$": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "postOperations": {
+              "$ref": "event-log-interceptor-defs.json#/definitions/postOperations"
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "jsonByInputFormat"
+              ]
+            },
+            {
+              "required": [
+                "jsonByInputSource"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "outputFilters": {
+      "type": "object",
+      "patternProperties": {
+        "^.*$": {
+          "type": "array",
+          "items": [
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 1
+        }
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "inputFormats"
+      ]
+    },
+    {
+      "required": [
+        "inputFallback"
+      ]
+    }
+  ],
+  "dependentSchemas": {
+    "inputFormats": {
+      "required": [
+        "outputFormats"
+      ]
+    },
+    "outputFormats": {
+      "required": [
+        "inputFormats"
+      ]
+    }
+  },
+  "additionalProperties": true
+}
