@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    - branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steos:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install and test
+        run: |
+          npm install
+          mkdir target
+          TMP_CONFIG=$(mktemp)
+          jq ".configMD5 = \"$(cat custom/configuration.json | node util/jsonMD5.js)\"" custom/configuration.json > ${TMP_CONFIG}.0
+          jq ".repoCommitId = \"$(git rev-parse HEAD)\"" ${TMP_CONFIG}.0 > ${TMP_CONFIG}.1
+          mv -f ${TMP_CONFIG}.1 custom/configuration.json
+          if [[ ! -s custom/configuration.json ]]; then exit 1; fi
+          cat custom/configuration.json | jq empty
+          node index.js
+          node obsoleteFieldTester.js
+          node fieldTester.js
+          node fieldTestAgent.js
+          node noopTransform.js
+          zip -r ./target/event-log-interceptor.zip . -x *.git* *.yml *.md
+          zip -d ./target/event-log-interceptor.zip target
+          cp custom/configuration.json target
+          node util/validateJSON.js
+          node util/validateConsistency.js
+          node util/testExpression.js
+          export CACHE_EXPRESSIONS=true CACHE_TEMPLATES=true; node util/testLambda.js
+          chmod a+r ./target/*
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-files
+          path: target/**
