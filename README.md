@@ -1,21 +1,21 @@
 # Purpose #
 
-Intercept every log entry that is destined for Universal Logging, once intercepted we can perform actions such as
+The event interceptor is an [Amazon Data Firehose transformer](https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html)
 
-* transform the log entry
-* stop the log entry from reaching Universal Logging
-* based on one or more log events produce multiple log entries destined for Universal Logging (can not think of a reason to do this
-  but it looks possible)
-* while we wouldn't want this interceptor to interact with services, dynamically loaded code that can examine each record passing
-  through the interceptor and logging out would be useful and this is where the proposed new data structure will be helpful
+It is designed Intercept every event that is destined for Universal Logging, once intercepted we can perform actions such as
+
+* transform a record
+* stop record from reaching storage that Amazon Data Firehose is configured to store its output to
+* based on one or more source records produce multiple records (can not think of a reason to do this but it looks possible)
+* could support dynamically loaded code that can examine each record perform some function that isn't easily achieved via
+  this lambda's configuration
 
 # Out of scope #
 
-The following is out of scope as it'd be better to implement this off of where the delivery stream sends the data
+The following would be better to implement off of where the delivery stream sends the data
 
-* examine the log entry and decide whether performing a non-transformative action is appropriate ie. raise a PagerDuty alert or
-  track event
-* initiate a workflow based on a log event
+* examine record and decide whether performing an action is necessary ie. raise a PagerDuty alertt
+* initiate a sequence of actions based on a record or set of records
 
 # Aspiration #
 
@@ -23,13 +23,14 @@ If we can come close to this we'll be doing well.
 
 ![Aspiration](images/1969-Jensen-Interceptor.jpeg)
 
-This lambda is worlds away and behind BPF (Berkley Packet Filter) but this video from
-[linux.conf.au](https://www.youtube.com/watch?v=yt29BKVfI0I) when discussing BPF hits the point that has tried to be implemented here
-in this lambda.
+This lambda is worlds behind BPF (Berkley Packet Filter) but the following sections of a video on the Linux Kernel from
+[protocol implementations](https://www.youtube.com/watch?v=yt29BKVfI0I&t=1425s) and
+[BPF instead of iptables](https://www.youtube.com/watch?v=yt29BKVfI0I&t=1508s) hits the point that has tried to be implemented with
+this lambda.
 
 # Overview #
 
-The following provides understanding of what this lambda does
+The following provides a basic view of what this lambda does
 
 ![Overview](images/event-log-interceptor-overview.png)
 
@@ -37,12 +38,9 @@ The following relates the Data and Delivery Streams to this particular use case
 
 ![Data and Delivery Stream overview](images/data-and-delivery-stream-overview.png)
 
-The following provides understanding of how the business rules are structure and used
+The following provides a view of how the business rules are structure and used
 
 ![Transformation business rules](images/interceptor-transformation-business-rules.png)
-
-Early [planning](https://app.diagrams.net/#G1PsxjLoS-pWpqubFuFlSajcITGbk-M1e2) for this lambda and the scripts to get the logs off
-the EC2s.
 
 # Alternative #
 
@@ -52,21 +50,22 @@ See [alternatives](./ALTERNATIVE.md) for different approaches to solving this pr
 
 ## How to call/invoke ##
 
-This lambda is intended to be invoked by Kinesis Firehose. If you want to invoke without Firehose then review this lambda's source code
-and the AWS documentation on Firehose invoking a transformation lambda.
+This lambda is intended to be invoked by Amazon Data Firehose. If you want to invoke without Firehose then you can review this lambda's
+source code and the AWS documentation on Firehose invoking a transformation lambda or review this project's [test lambda](util/testLambda.js).
 
-There are three javascript files at the base on this repository, index.js is the lambda that's documented here. fieldTester.js and
-fieldTestAgent.js are a second set of lambdas (thrown in here as they were written to address a problem encountered with our use of
-Kinesis but should be moved out to their own separate project), for details on fieldTester.js and fieldTestAgent.js see
-[How to migrate from one firehose transformer to another](./MIGRATOR.md)
+There are five javascript files at the base on this repository, index.js is the lambda that's documented here. fieldTester.js and
+fieldTestAgent.js are a second set of lambdas (thrown in here as they were written to address the issue where a transformer is implemented
+in just one place without any way to phase in a replacement, ultimately these should probably be moved out to their own separate project),
+for details on fieldTester.js and fieldTestAgent.js see [How to migrate from one firehose transformer to another](./MIGRATOR.md).
+noopTransform.js as its name suggestions, does not perform any transformations and obsoleteFieldTester.js is destined for the scrap heap.
 
 ## How to configure ##
 
 The intention with the configuration for this lambda is to place as much control as possible in the configuration. For example
-when additional log formats need to be handled there should be no need to change the lambda's source code, it is all a matter
+when additional record formats need to be handled there should be no need to change the lambda's source code, it is all a matter
 of configuration.
 
-Refer to [How to change logging](./LOGFORMAT.md) if you need to change an existing log format or add a new log file.
+Refer to [How to change logging](./LOGFORMAT.md) if you need to change an existing record format or add a new source file.
 
 ### Safety measures ###
 
@@ -75,8 +74,8 @@ environment variables below enable a lot of control and their defaults are inten
 
 JSON schema validation is also in place at build and run time where if the run time validation fails the configuration embedded
 within the lambda is used instead since that must have passed validation at build time. As the JSON configuration includes strings
-that are expressions needing to be evaluated, not something feasible/possible to validate via JSON schema. Currently only at build
-time we ensure all expressions successfully compile using the expression engine.
+that are expressions needing to be evaluated and not something possible to validate via JSON schema, during build time we ensure
+all expressions successfully compile and can be evaluated using the expression engine.
 
 On a different topic, specifically the safety of the expression language itself. Firstly jexl does not utilise javascript's eval
 function however as is reported here [jexl issue #92](https://github.com/TomFrost/Jexl/issues/92), javascript's prototyping can
@@ -91,8 +90,10 @@ runtime we need to determine what's a function based on the name. To address thi
 the expression engine module so this is possible.
 
 By enforcing these limitations on the expressions, I see no way to leverage jexl and access something you shouldn't be able to.
-Not that it's proposed to expose expression authoring to our customers, which is when these safety measures are a must have,
+Not that it's proposed to expose expression authoring to end users, which is when these safety measures are a must have,
 but it's good to know expressions are appropriately restricted. It will also enforce good expression authoring :-)
+
+I'm also looking into supporting other expression engines such as bonsai-js and marcbachmann's cel-js.
 
 ### Environment variables ###
 
@@ -128,9 +129,6 @@ but it's good to know expressions are appropriately restricted. It will also enf
 
 To implement defaults, a simple way to refresh a subset of the environment variables and reduce the number of global objects used throughout
 the codebase the environment variables are all retrieved in a single file, eg. custom/app.js
-
-LOG_CHUNK_SIZE and possibly BASE64_ENCODE_LOGS are work-arounds, see [Rosetta Connections](https://bitbucket.org/nitorsharks/workspace/projects/RC)
-for work on logging through Kinesis to OpenSearch.
 
 Opted to use more than the gzip magic number to signal a gzip stream since due to options log-submitter is passing to gzip the entire 10 byte gzip
 header is always the same.
@@ -207,8 +205,8 @@ Properties
                 * **logEntryName**: name of property to use to store log entry within object (optional, default logEntry)
                 * **confirmMatch**: [jexl](https://www.npmjs.com/package/jexl) expression used to determine whether input matched log format (optional)
                 * **logToOutputMapping**: mapping between parsed input and object used in output construction
-                    * **<property name>**: name of property to set
-                    * **<jexl expression>**: [jexl](https://www.npmjs.com/package/jexl) expression to set property, the parsed input is referenced
+                    * **&lt;property name&gt;**: name of property to set
+                    * **&lt;jexl expression&gt;**: [jexl](https://www.npmjs.com/package/jexl) expression to set property, the parsed input is referenced
                                              by using the property prefix logEntry.properties assuming logEntryName was not used to override logEntry property name
 
 JSONPath inputFormats.nginx.fileFormatMapping["/var/log/nginx/access.log"]
@@ -340,13 +338,13 @@ Properties
     * **nginx**: the property name matches the event source ie. what produced / logged the event
         * **jsonByInputFormat**: section for detailing JSON templates that are to be located by input format
             * **access_5446**: the property name matches the input format
-                * **<property name>**: name of property to set in JSON to be output
-                * **<value>**: value to assign property, this needs to either be a string, an array or an object (dictionary)
+                * **&lt;property name&gt;**: name of property to set in JSON to be output
+                * **&lt;value&gt;**: value to assign property, this needs to either be a string, an array or an object (dictionary)
                                - booleans & numbers are not supported by the templating library
         * **jsonByInputSource**: section for detailing JSON templates that are to be located by input source ie. log file name
             * **imap.log**: the property name matches the input source
-                * **<property name>**: name of property to set in JSON to be output
-                * **<value>**: value to assign property, this needs to either be a string, an array or an object (dictionary)
+                * **&lt;property name&gt;**: name of property to set in JSON to be output
+                * **&lt;value&gt;**: value to assign property, this needs to either be a string, an array or an object (dictionary)
                                - booleans & numbers are not supported by the templating library
 
 JSONPath outputFormats.nginx.postOperations.conditions
@@ -608,6 +606,20 @@ Properties
 
 Check contents of **custom** directory, there are various files ranging from configuration to reusable code that's yet to be made its
 own module.
+
+# What this replaces #
+
+The [AWS Serverless Application Repository](https://serverlessrepo.aws.amazon.com/applications) has the following Amazon Data Firehose transformers
+
+* [kinesis-firehose-process-record](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-process-record)
+* [kinesis-firehose-apachelog-to-json](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-apachelog-to-json)
+* [kinesis-firehose-syslog-to-csv](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-syslog-to-csv)
+* [kinesis-firehose-syslog-to-json](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-syslog-to-json)
+* [kinesis-firehose-cloudwatch-logs-processor](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-cloudwatch-logs-processor)
+* [kinesis-firehose-apachelog-to-csv](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-apachelog-to-csv)
+* [kinesis-firehose-process-record-streams-as-source](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-process-record-streams-as-source)
+
+This project should negate the need for any of these solutions, instead the specifics become configuration for the event-interceptor.
 
 # TODO #
 
