@@ -1,6 +1,7 @@
 "use strict";
 
-const lambda = require("../index.js");
+const lambda = require("../index.js"),
+      app = require((process.env["APP_SETUP"] ?? "../custom/app.js"));
 
 var context = {
       getRemainingTimeInMillis: () => 900000,
@@ -32,7 +33,7 @@ var context = {
                 } catch (e) {
                   throw Error(`Invalid JSON: ${elem}`);
                 }
-                if (json.messageInfo === undefined) throw Error(`JSON: ${elem} does not include property messageInfo - ${record.recordId}`);
+                if (json[app.settings.refresh.complexPropertyName] === undefined) throw Error(`JSON: ${elem} does not include property messageInfo - ${record.recordId}`);
                 if (json.timestamp === undefined) throw Error(`JSON: ${elem} does not include property timestamp - ${record.recordId}`);
               }
             });

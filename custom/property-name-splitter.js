@@ -51,8 +51,10 @@ const structChrs = {
   }
 };
 
-var properties;
+var app,
+    properties;
 
+module.exports.setApp = (v) => { app = v; };
 module.exports.setProperties = (v) => { properties = v; };
 
 module.exports.splitProperties = (str) => {

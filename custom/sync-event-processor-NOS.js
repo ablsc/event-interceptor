@@ -7,19 +7,19 @@ var app,
     appSet,
     luxon,
     exprEng,
-    logHandlers,
+    eventHandlers,
     splitProperties,
     evaluateNamesSync,
     properties;
 
+module.exports.setApp = (v) => { app = v; };
 module.exports.setProperties = (v) => { properties = v; };
 
-module.exports.init = (argApp, argLuxon, argEE, argLH) => {
-  app = argApp;
+module.exports.init = (argLuxon, argEE, argEH) => {
   appSet = app.settings;
   luxon = argLuxon;
   exprEng = argEE;
-  logHandlers = argLH;
+  eventHandlers = argEH;
 
   var ps = require("./" + path.basename(appSet.resources.js.propertySplitter));
   splitProperties = ps.splitProperties;
@@ -47,26 +47,26 @@ class LineParser {
   }
 
   isParsable() {
-    for (var keys = Object.keys(logHandlers.lineParsers), i = 0; i < keys.length && !this.#parsedLine; i++)
-      this.#parsedLine = logHandlers.lineParsers[keys[i]](this.#line);
+    for (var keys = Object.keys(eventHandlers.lineParsers), i = 0; i < keys.length && !this.#parsedLine; i++)
+      this.#parsedLine = eventHandlers.lineParsers[keys[i]](this.#line);
 
     return this.#parsedLine !== null;
   }
 }
 
-function handleLineOnCondition(line, logHandler, result) {
+function handleLineOnCondition(line, eventHandler, result) {
   if (line.length > 0 || appSet.refresh.parseEmptyLines) {
-    var transformation = handleParsedLine(logHandler, new LineParser(line));
+    var transformation = handleParsedLine(eventHandler, new LineParser(line));
     if (transformation) result.push(transformation);
   }
 }
 
-function handleParsedLine(logHandler, parser) {
+function handleParsedLine(eventHandler, parser) {
   var result = {};
 
   if (parser.isParsable()) {
     if (permitTransform(parser))
-      result = transformParsedLine(logHandler, parser);
+      result = transformParsedLine(eventHandler, parser);
   } else {
     // Decide what is to be done
     //
@@ -113,17 +113,17 @@ function cleanse(obj) {
   return obj;
 }
 
-function transformParsedLine(logHandler, parser) {
+function transformParsedLine(eventHandler, parser) {
   var processed,
       result;
 
   try {
-    if ((appSet.config.inputFormats[parser.getParsedLine().eventSource] ?? {}).passThrough) { // we may not need/want this if logHandler.handle and transformToUniversalLog lets input JSON event to pass through without alteration, however this makes it clear and simple
+    if ((appSet.config.inputFormats.byEventSource[parser.getParsedLine()[appSet.refresh.eventSourcePropertyName]] ?? {}).passThrough) { // we may not need/want this if eventHandler.handle and transformToOutputFormat lets input JSON event to pass through without alteration, however this makes it clear and simple
       result = parser.getParsedLine();
       
     // whatever use of a rules engine goes in the else below will need to be place here too
     } else {
-      processed = logHandler.handle(parser.getParsedLine().eventSource, parser.getParsedLine());
+      processed = eventHandler.handle(parser.getParsedLine()[appSet.refresh.eventSourcePropertyName], parser.getParsedLine());
 
     // Calling the condition-action will likely be right before the return statement for this function and not here
     //
@@ -168,7 +168,7 @@ function transformParsedLine(logHandler, parser) {
     // The idea of a re-design is all well and good but there's existing implementations that feed directly to Firehose so to intercept all submissions
     // (right now) will need to do it via the Firehose lambda transformer
 
-      result = transformToUniversalLog(processed);
+      result = transformToOutputFormat(processed);
       
       // place rules engine before and after transformation?
     }
@@ -189,17 +189,17 @@ function transformParsedLine(logHandler, parser) {
 }
 
 function filterOutput(obj) {
-  return exprEng.evaluateByJexlSync(appSet.config.outputFilters[obj.eventSource] ?? "false", obj);
+  return exprEng.evaluateByJexlSync(appSet.config.outputFilters[obj[appSet.refresh.eventSourcePropertyName]] ?? "false", obj);
 }
 
 function parseInput(input, key, handlers) {
-  return buildOutput(input, performParse(input, handlers[key], (input.messageInfo.unencodedLine ?? Buffer.from(input.messageInfo.base64EncodedLine, "base64").toString()).replace(/\n$/, "")));
+  return buildOutput(input, performParse(input, handlers[key], (input[appSet.refresh.complexPropertyName].unencodedLine ?? Buffer.from(input[appSet.refresh.complexPropertyName].base64EncodedLine, "base64").toString()).replace(/\n$/, "")));
 }
 
 function fallbackHandler(obj) {
   var output = appSet.refresh.cloneObject(obj),
       ioObj = { "input": obj, "initialOutput": obj },
-      fallback = appSet.config.inputFallback.eventSource[obj.eventSource] ?? appSet.config.inputFallback.default;
+      fallback = appSet.config.inputFallback.eventSource[obj[appSet.refresh.eventSourcePropertyName]] ?? appSet.config.inputFallback.default;
 
   fallback.transforms.forEach((elem) => performActionOnCondition(elem, ioObj, output));
 
@@ -208,24 +208,24 @@ function fallbackHandler(obj) {
   return { "parsedInput": output, "inputFormat": null };
 }
 
-function performParse(input, handler, logEntry) {
-  var parsedLogEntry = { "line": logEntry },
+function performParse(input, handler, eventRecord) {
+  var parsedEventRecord = { "line": eventRecord },
       parsers = handler.parsers(),
-      fileFormats = handler.fileFormats(input.messageInfo.srcLogFile);
+      fileFormats = handler.fileFormats(input[appSet.refresh.complexPropertyName].srcLogFile);
 
-  for (var i = 0, format; format = fileFormats[i], i < fileFormats.length && !parsedLogEntry.format; i++)
-    if (executeParse(parsedLogEntry, logEntry, parsers[format]) && i === fileFormats.length - 1 || setLogFormat(parsedLogEntry, input, format))
-      parsedLogEntry.format = format;
+  for (var i = 0, format; format = fileFormats[i], i < fileFormats.length && !parsedEventRecord.format; i++)
+    if (executeParse(parsedEventRecord, eventRecord, parsers[format]) && i === fileFormats.length - 1 || setRecordFormat(parsedEventRecord, input, format))
+      parsedEventRecord.format = format;
 
   if (appSet.refresh.debug)
-    logFailedParse(parsedLogEntry, fileFormats, parsers);
+    logFailedParse(parsedEventRecord, fileFormats, parsers);
 
-  return parsedLogEntry;
+  return parsedEventRecord;
 }
 
-function executeParse(parsedLogEntry, logEntry, parser) {
+function executeParse(parsedEventRecord, eventRecord, parser) {
   try {
-    logHandlers.parserLambdaByType[parser.type](parsedLogEntry, logEntry, parser);
+    eventHandlers.parserLambdaByType[parser.type](parsedEventRecord, eventRecord, parser);
   } catch (e) {
     console.error({ "errorReason": "unknown format type", "format": parser.formatName, "type": parser.type });
   }
@@ -233,48 +233,48 @@ function executeParse(parsedLogEntry, logEntry, parser) {
   return true;
 }
 
-function setLogFormat(parsedLogEntry, input, format) {
-  if (!parsedLogEntry.hasOwnProperty("properties"))
+function setRecordFormat(parsedEventRecord, input, format) {
+  if (!parsedEventRecord.hasOwnProperty("properties"))
     return false;
-  var inputFormat = appSet.config.inputFormats[input.eventSource].logFormats[format];
+  var inputFormat = appSet.config.inputFormats.byEventSource[input[appSet.refresh.eventSourcePropertyName]].recordFormats[format];
 
-  return exprEng.evaluateByJexlSync(inputFormat.confirmMatch, { [inputFormat.logEntryName]: parsedLogEntry });
+  return exprEng.evaluateByJexlSync(inputFormat.confirmMatch, { [inputFormat.eventRecordName]: parsedEventRecord });
 }
 
-function logFailedParse(parsedLogEntry, fileFormats, parsers) {
-  if (!parsedLogEntry.hasOwnProperty("properties")) {
+function logFailedParse(parsedEventRecord, fileFormats, parsers) {
+  if (!parsedEventRecord.hasOwnProperty("properties")) {
     for (var i = 0, parser; parser = parsers[fileFormats[i]], i < fileFormats.length; i++)
       console.error(buildMissingPropertiesObject(parser));
-    console.error({ "errorReason": "properties missing", "parsedLogEntry": parsedLogEntry });
+    console.error({ "errorReason": "properties missing", "parsedEventRecord": parsedEventRecord });
   }
 }
 
 function buildMissingPropertiesObject(parser) {
   var result = { "errorReason": "properties missing and unknown format type", "format": parser.formatName, "type": parser.type };
 
-  if (logHandlers.parserMappingByType.hasOwnProperty(parser.type))
-    result = parse(logHandlers.missingPropertiesTemplate)({ "parser": exprEng.evaluateByJexlSync(logHandlers.parserMappingByType[parser.type], parser) });
+  if (eventHandlers.parserMappingByType.hasOwnProperty(parser.type))
+    result = parse(eventHandlers.missingPropertiesTemplate)({ "parser": exprEng.evaluateByJexlSync(eventHandlers.parserMappingByType[parser.type], parser) });
 
   return result;
 }
 
-function buildOutput(input, parsedLogEntry) {
+function buildOutput(input, parsedEventRecord) {
   var parsedInput = appSet.refresh.cloneObject(input),
-      inputFormat = appSet.config.inputFormats[input.eventSource].logFormats[parsedLogEntry.format];
+      inputFormat = appSet.config.inputFormats.byEventSource[input[appSet.refresh.eventSourcePropertyName]].recordFormats[parsedEventRecord.format];
 
-  delete parsedInput.messageInfo.unencodedLine;
-  delete parsedInput.messageInfo.base64EncodedLine;
-  parsedInput[inputFormat.logEntryName] = parsedLogEntry;
+  delete parsedInput[appSet.refresh.complexPropertyName].unencodedLine;
+  delete parsedInput[appSet.refresh.complexPropertyName].base64EncodedLine;
+  parsedInput[inputFormat.eventRecordName] = parsedEventRecord;
 
   return { "parsedInput": parsedInput, "inputFormat": inputFormat };
 }
 
-function transformToUniversalLog(result) {
+function transformToOutputFormat(result) {
   var obj = result.parsedInput;
 
   if (result.inputFormat) {
-    var outputFormats = appSet.config.outputFormats[obj.eventSource],
-        template = getTemplate(result, obj[result.inputFormat.logEntryName], outputFormats),
+    var outputFormats = appSet.config.outputFormats[obj[appSet.refresh.eventSourcePropertyName]],
+        template = getTemplate(result, obj[result.inputFormat.eventRecordName], outputFormats),
         metadata = obj.interceptorMetadata;
 
     delete obj.interceptorMetadata;
@@ -288,31 +288,31 @@ function transformToUniversalLog(result) {
 function buildContext(result, jexlContext) {
   var context = {};
 
-  Object.entries(result.inputFormat.logToOutputMapping).forEach(([k, v]) => {
+  Object.entries(result.inputFormat.recordToOutputMapping).forEach(([k, v]) => {
     context[k] = exprEng.evaluateByJexlSync(v, jexlContext);
   });
 
   return context;
 }
 
-function getTemplate(result, logEntry, outputFormats) {
-  var key = result.parsedInput.messageInfo.srcLogFile + ":" + logEntry.format;
+function getTemplate(result, eventRecord, outputFormats) {
+  var key = result.parsedInput[appSet.refresh.complexPropertyName].srcLogFile + ":" + eventRecord.format;
 
   try {
     return outputFormats.jsonTemplates[key].template;
   } catch (e) {
-    return (outputFormats.jsonTemplates[key] = { template: findTemplate(result, logEntry, outputFormats) }).template;
+    return (outputFormats.jsonTemplates[key] = { template: findTemplate(result, eventRecord, outputFormats) }).template;
   }
 }
 
-function findTemplate(result, logEntry, outputFormats) {
+function findTemplate(result, eventRecord, outputFormats) {
   try {
-    return outputFormats.jsonByInputSource[path.basename(result.parsedInput.messageInfo.srcLogFile)].template;
+    return outputFormats.jsonByInputSource[path.basename(result.parsedInput[appSet.refresh.complexPropertyName].srcLogFile)].template;
   } catch (e) {
     try {
-      return outputFormats.jsonByInputFormat[logEntry.format].template;
+      return outputFormats.jsonByInputFormat[eventRecord.format].template;
     } catch (f) {
-      return { "universalLogTemplateMissing": true, "parsedInput": result.parsedInput };
+      return { "outputFormatTemplateMissing": true, "parsedInput": result.parsedInput };
     }
   }
 }

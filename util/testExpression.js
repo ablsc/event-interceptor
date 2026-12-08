@@ -81,13 +81,13 @@ Object.entries(config.eventToStreamMapping).forEach(([k, v]) => {
     expressionsFound.push(v.expression);
 });
 
-Object.entries(config.inputFormats).forEach(([k, v]) => {
+Object.entries(config.inputFormats.byEventSource).forEach(([k, v]) => {
   Object.entries(v).forEach(([k, v]) => {
     Object.entries(v).forEach(([k, v]) => {
       if (v.confirmMatch)
         expressionsFound.push(v.confirmMatch);
-      if (v.logToOutputMapping)
-        Object.entries(v.logToOutputMapping).forEach(([k, v]) => {
+      if (v.recordToOutputMapping)
+        Object.entries(v.recordToOutputMapping).forEach(([k, v]) => {
           expressionsFound.push(v);
         });
     });

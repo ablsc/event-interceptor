@@ -97,6 +97,10 @@ I'm also looking into supporting other expression engines such as bonsai-js and 
 
 ### Environment variables ###
 
+#### Required defaults ####
+
+* **TZ**: needs to be UTC (UTC is the default for AWS Lambdas)
+
 #### Primary variables ####
 
 * **CONFIG_BUCKET**: S3 bucket containing configuration for this lambda
@@ -106,6 +110,8 @@ I'm also looking into supporting other expression engines such as bonsai-js and 
 #### Secondary variables ####
 
 * **APP_SETUP**: Location of application setup javascript module (optional, default ./custom/app.js)
+* **EVENT_SOURCE_PROPERTY_NAME**: Name of property that details source of event (optional, default eventSource)
+* **COMPLEX_PROPERTY_NAME**: Name of property where value is is an object/array, not string, number or boolean (optional, default messageInfo)
 * **ASYNC_PROCESSING**: Whether to process asynchronously (optional, default false)
 * **CONFIG_RELOAD_FREQUENCY**: Frequency (ms) to reload configuration (optional, default 300s)
 * **RECORDS_TO_QUEUE**: Number of records to queue when processing asynchronously (optional, default 1)
@@ -166,21 +172,23 @@ Properties
 * **repoCommitId**: a property added at build time, value is the SCM repository commit identifier
     * this is used to determine which version of the configuration was used to when processing an event
 
-JSONPath inputFormats.nginx.logFormats.access_5446
+JSONPath inputFormats.byEventSource.nginx.recordFormats.access_5446
 
 ```
 {
   "inputFormats": {
-    "nginx": {
-      "logFormats": {
-        "access_5446": {
-          "description": "",
-          "format": "",
-          "type": "",
-          "logEntryName": "",
-          "confirmMatch": "<jexl expression>",
-          "logToOutputMapping": {
-            "<property name>": "<jexl expression>"
+    "byEventSource": {
+      "nginx": {
+        "recordFormats": {
+          "access_5446": {
+            "description": "",
+            "format": "",
+            "type": "",
+            "eventRecordName": "",
+            "confirmMatch": "<jexl expression>",
+            "recordToOutputMapping": {
+              "<property name>": "<jexl expression>"
+            }
           }
         }
       }
@@ -192,31 +200,34 @@ JSONPath inputFormats.nginx.logFormats.access_5446
 Properties
 
 * **inputFormats**: section for detailing how to handle particular types of input
-    * **nginx**: the property name matches the event source ie. what is producing / logging these events
-        * **logFormats**: section for detailing how to handle all the log formats for this event source
-            * **access_5446**: the property name matches the log format name detailed in **fileFormatMapping**
-                * **description**: human readable description of what this section of the configuration is for (optional)
-                * **format**: the log format statement
-                    * in the case of type being nginx format definition see [nginx http log format](http://nginx.org/en/docs/http/ngx_http_log_module.html#log_format)
-                      and [nginx stream log_format](http://nginx.org/en/docs/stream/ngx_stream_log_module.html#log_format)
-                    * in the case of type being regular expression see [javascript regular expression](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions)
-                      and if event source is haproxy [haproxy custom log format](https://cbonte.github.io/haproxy-dconv/1.8/configuration.html#8.2.4)
-                * **type**: the type of log format statement, currently either **nginx format definition** or **regular expression**
-                * **logEntryName**: name of property to use to store log entry within object (optional, default logEntry)
-                * **confirmMatch**: [jexl](https://www.npmjs.com/package/jexl) expression used to determine whether input matched log format (optional)
-                * **logToOutputMapping**: mapping between parsed input and object used in output construction
-                    * **&lt;property name&gt;**: name of property to set
-                    * **&lt;jexl expression&gt;**: [jexl](https://www.npmjs.com/package/jexl) expression to set property, the parsed input is referenced
-                                             by using the property prefix logEntry.properties assuming logEntryName was not used to override logEntry property name
+    * **byEventSource**: section for detailing how to handle particular types of input by event source
+        * **nginx**: the property name matches the event source ie. what is producing / logging these events
+            * **recordFormats**: section for detailing how to handle all the log formats for this event source
+                * **access_5446**: the property name matches the log format name detailed in **fileFormatMapping**
+                    * **description**: human readable description of what this section of the configuration is for (optional)
+                    * **format**: the log format statement
+                        * in the case of type being nginx format definition see [nginx http log format](http://nginx.org/en/docs/http/ngx_http_log_module.html#log_format)
+                          and [nginx stream log_format](http://nginx.org/en/docs/stream/ngx_stream_log_module.html#log_format)
+                        * in the case of type being regular expression see [javascript regular expression](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions)
+                          and if event source is haproxy [haproxy custom log format](https://cbonte.github.io/haproxy-dconv/1.8/configuration.html#8.2.4)
+                    * **type**: the type of log format statement, currently either **nginx format definition** or **regular expression**
+                    * **eventRecordName**: name of property to use to store log entry within object (optional, default eventRecord)
+                    * **confirmMatch**: [jexl](https://www.npmjs.com/package/jexl) expression used to determine whether input matched log format (optional)
+                    * **recordToOutputMapping**: mapping between parsed input and object used in output construction
+                        * **&lt;property name&gt;**: name of property to set
+                        * **&lt;jexl expression&gt;**: [jexl](https://www.npmjs.com/package/jexl) expression to set property, the parsed input is referenced
+                                                       by using the property prefix eventRecord.properties assuming eventRecordName was not used to override eventRecord property name
 
-JSONPath inputFormats.nginx.fileFormatMapping["/var/log/nginx/access.log"]
+JSONPath inputFormats.byEventSource.nginx.fileFormatMapping["/var/log/nginx/access.log"]
 
 ```
 {
   "inputFormats": {
-    "nginx": {
-      "fileFormatMapping": {
-        "/var/log/nginx/access.log": [ "main" ]
+    "byEventSource": {
+      "nginx": {
+        "fileFormatMapping": {
+          "/var/log/nginx/access.log": [ "main" ]
+        }
       }
     }
   }
@@ -226,11 +237,12 @@ JSONPath inputFormats.nginx.fileFormatMapping["/var/log/nginx/access.log"]
 Properties
 
 * **inputFormats**: section for detailing how to handle particular types of input
-    * **nginx**: the property name matches the event source ie. what is producing / logging these events
-        * **logFormats**: section for detailing how to handle all the log formats for this event source
-            * **fileFormatMapping**: section for mapping between log file the event was retrieved from and the log formats
-                * **/var/log/nginx/access.log**: the property name matches the log file location ie. path and file name
-                    * section for mapping particular log file to an array of log formats
+    * **byEventSource**: section for detailing how to handle particular types of input by event source
+        * **nginx**: the property name matches the event source ie. what is producing / logging these events
+            * **recordFormats**: section for detailing how to handle all the log formats for this event source
+                * **fileFormatMapping**: section for mapping between log file the event was retrieved from and the log formats
+                    * **/var/log/nginx/access.log**: the property name matches the log file location ie. path and file name
+                        * section for mapping particular log file to an array of log formats
 
 JSONPath inputFallback.default.transforms.conditions
 
@@ -426,47 +438,49 @@ Properties
 ```
 {
   "inputFormats": {
-    "nginx": {
-      "logFormats": {
-        "main": {
-          "description": "NGINX main log format and mapping to output properties",
-          "format": "$remote_addr - $remote_user [$local_time] $request_length",
-          "type": "nginx format definition",
-          "logToOutputMapping": {
-            "remoteAddress": "logEntry.properties.remote_addr",
-            "username": "logEntry.properties.remote_user",
-            "timestamp": "replace(toISOString(Date(replace(replace(logEntry.properties.time_local, \":\", \" \"), /.{6}$/, \"Z\"))), /....Z/, replace(logEntry.properties.time_local, /^.*(...)(..)$/, \"$1:$2\"))",
-            "size": "logEntry.properties.request_length"
+    "byEventSource": {
+      "nginx": {
+        "recordFormats": {
+          "main": {
+            "description": "NGINX main log format and mapping to output properties",
+            "format": "$remote_addr - $remote_user [$local_time] $request_length",
+            "type": "nginx format definition",
+            "recordToOutputMapping": {
+              "remoteAddress": "eventRecord.properties.remote_addr",
+              "username": "eventRecord.properties.remote_user",
+              "timestamp": "replace(toISOString(Date(replace(replace(eventRecord.properties.time_local, \":\", \" \"), /.{6}$/, \"Z\"))), /....Z/, replace(eventRecord.properties.time_local, /^.*(...)(..)$/, \"$1:$2\"))",
+              "size": "eventRecord.properties.request_length"
+            }
           }
         },
-      },
-      "fileFormatMapping": {
-        "/var/log/nginx/access.log": [ "main" ]
-      }
-    },
-    "haproxy": {
-      "logFormats"; {
-        "log": {
-          "description": "HAProxy log format and mapping to output properties",
-          "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+) (?<hostname>[^ ]+)$",
-          "type": "regular expression",
-          "confirmMatch": "logEntry.properties.hostname != undefined && logEntry.properties.hostname != null",
-          "logToOutputMapping": {
-            "timestamp": "replace(toISOString(Date(split(logEntry.collectedAt, \"-\")[0] + \" \" + logEntry.properties.datetime + \"Z\")), /....Z/, replace(logEntry.collectedAt, /^.*(.{6}})$/, \"$1\"))",
-            "hostname": "logEntry.properties.hostname"
-          }
-        },
-        "catch_all": {
-          "description": "HAProxy catch all log format and mapping to output properties",
-          "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+)$",
-          "type": "regular expression",
-          "logToOutputMapping": {
-            "timestamp": "replace(toISOString(Date(split(logEntry.collectedAt, \"-\")[0] + \" \" + logEntry.properties.datetime + \"Z\")), /....Z/, replace(logEntry.collectedAt, /^.*(.{6}})$/, \"$1\"))"
-          }
+        "fileFormatMapping": {
+          "/var/log/nginx/access.log": [ "main" ]
         }
       },
-      "fileFormatMapping": {
-        "/var/log/haproxy.log": [ "log", "catch_all" ]
+      "haproxy": {
+        "recordFormats": {
+          "log": {
+            "description": "HAProxy log format and mapping to output properties",
+            "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+) (?<hostname>[^ ]+)$",
+            "type": "regular expression",
+            "confirmMatch": "eventRecord.properties.hostname != undefined && eventRecord.properties.hostname != null",
+            "recordToOutputMapping": {
+              "timestamp": "replace(toISOString(Date(split(eventRecord.collectedAt, \"-\")[0] + \" \" + eventRecord.properties.datetime + \"Z\")), /....Z/, replace(eventRecord.collectedAt, /^.*(.{6})$/, \"$1\"))",
+              "hostname": "eventRecord.properties.hostname"
+            }
+          },
+          "catch_all": {
+            "description": "HAProxy catch all log format and mapping to output properties",
+            "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+)$",
+            "type": "regular expression",
+            "recordToOutputMapping": {
+              "timestamp": "replace(toISOString(Date(split(eventRecord.collectedAt, \"-\")[0] + \" \" + eventRecord.properties.datetime + \"Z\")), /....Z/, replace(eventRecord.collectedAt, /^.*(.{6})$/, \"$1\"))"
+            }
+          }
+        },
+        "fileFormatMapping": {
+          "/var/log/haproxy.log": [ "log", "catch_all" ]
+        }
       }
     }
   },
@@ -625,7 +639,7 @@ This project should negate the need for any of these solutions, instead the spec
 
 * To migrate away from
     * boolean DEBUG ought to be changed to a log level and look at a logging module suchas https://www.npmjs.com/package/winston
-    * it may be possible to do away with the outputFormats section as the combination of logToOutputMapping and property-name-splitter.js
+    * it may be possible to do away with the outputFormats section as the combination of recordToOutputMapping and property-name-splitter.js
       I think can accomplish the same result. This would do away with the module json-templates but post operations I expect to remain
 * Auditability / Tracability - since the output of the lambda is so highly driven by the expressions provided in the configuration it is
   likely necessary to provide an audit trail on an individual log entry basis how the input resulted in its associated output and later on
@@ -673,9 +687,9 @@ This project should negate the need for any of these solutions, instead the spec
     * setProperty
     * subProperty
 * added inputFallback.eventSource and moved inputFallback.transforms to inputFallback.default.transforms but there may be an argument to
-  add inputFormats.{event source}.transforms making it possible to optionally use logFormats + fileFormatMapping or transforms or both
-  where logFormats + fileFormatMapping is processed first. Technically there's no need to use the two together but it may help keep
-  configuration / logic clean
+  add inputFormats.byEventSource.{event source}.transforms making it possible to optionally use recordFormats + fileFormatMapping or
+  transforms or both where recordFormats + fileFormatMapping is processed first. Technically there's no need to use the two together but it
+  may help keep configuration / logic clean
 * I think we need to move away from the existing of
 
 ```
@@ -686,7 +700,7 @@ This project should negate the need for any of these solutions, instead the spec
   "rhTrxId": ...,
   "timestamp": ...,
   "messageInfo": ...,
-  "logEntry": {
+  "eventRecord": {
     "line": ..., // string
     "format": ..., // string
     "properties": {
@@ -732,7 +746,7 @@ to
       },
       "workingStorage": {
         "rawData": ..., // initially populated with copy of rawData and is then used for subsequent transformations
-        "logEntry": {
+        "eventRecord": {
           "line": ..., // string
           "format": ..., // string
           "properties": {
@@ -745,14 +759,14 @@ to
 }
 ```
 
-This will bring several improvements. One is we don't need to worry about logEntry potentially colliding with the property name of the
+This will bring several improvements. One is we don't need to worry about eventRecord potentially colliding with the property name of the
 event being logged to Universal Logging. Secondly it exposes much more to the rules engine.
 
 This particular structure though introduces some problems, it separates the elements like eventSource through messageInfo from the log
-line which appears under logEntry. The entire object proposed above would need to be exposed as the context to JEXL and then expressions
+line which appears under eventRecord. The entire object proposed above would need to be exposed as the context to JEXL and then expressions
 referencing eventSource through messageInfo would need to prepending with record.segment.data.
 
-Alternatively logEntry could be moved to being under record.segment and the portion of the object exposed to JEXL could be just
+Alternatively eventRecord could be moved to being under record.segment and the portion of the object exposed to JEXL could be just
 record.segment if considered appropriate. eventSource through messageInfo would then just need to be prepended with data.
 
 Instead of record.segment.data perhaps property should be named record.segment.rawData.

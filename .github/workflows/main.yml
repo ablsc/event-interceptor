@@ -38,7 +38,7 @@ jobs:
           node util/validateJSON.js
           node util/validateConsistency.js
           node util/testExpression.js
-          export CACHE_EXPRESSIONS=true CACHE_TEMPLATES=true; node util/testLambda.js
+          CACHE_EXPRESSIONS=true CACHE_TEMPLATES=true TZ=UTC node util/testLambda.js
           chmod a+r ./target/*
 
       - name: Upload build artifacts

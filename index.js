@@ -33,6 +33,7 @@ const custMods = {};
 
 Object.entries(appSet.resources.js).forEach(([k, v]) => {
   custMods[k] = require(v);
+  custMods[k].setApp(app);
   custMods[k].setProperties({ "path": v });
 });
 
@@ -40,10 +41,10 @@ AWS.config = new AWS.Config(appSet.awsSdkConfig);
 
 const s3 = new AWS.S3();
 
-custMods.configHandler.init(appSet);
-custMods.asyncLogHandlers.init(app, custMods.syncRecordProcessor);
-custMods.syncLogHandlers.init(app, luxon, custMods.syncRecordProcessor);
-custMods.syncRecordProcessor.init(app, luxon, custMods.expressionEngine, custMods.syncLogHandlers);
+custMods.configHandler.init();
+custMods.asyncEventHandlers.init(custMods.syncEventProcessor);
+custMods.syncEventHandlers.init(luxon, custMods.syncEventProcessor);
+custMods.syncEventProcessor.init(luxon, custMods.expressionEngine, custMods.syncEventHandlers);
 
 module.exports.handler = (event, context, callback) => {
   app.currentExecution = { "event": event, "context": context };
@@ -52,8 +53,8 @@ module.exports.handler = (event, context, callback) => {
     trxStartMessage();
 
   refreshConfig(() => {
-    var ap = appSet.refresh.asyncProcessing, lh = new custMods.syncLogHandlers.SyncLogHandler(appSet.config.inputFormats);
-    (ap ? app.asyncHandler : app.syncHandler)(lh, event.records, ap ? custMods.asyncLogHandlers.asyncHandleAll : custMods.syncLogHandlers.syncHandleAll, callback);
+    var ap = appSet.refresh.asyncProcessing, eh = new custMods.syncEventHandlers.SyncEventHandler(appSet.config.inputFormats);
+    (ap ? app.asyncHandler : app.syncHandler)(eh, event.records, ap ? custMods.asyncEventHandlers.asyncHandleAll : custMods.syncEventHandlers.syncHandleAll, callback);
   });
 };
 
@@ -103,7 +104,7 @@ function s3Callback(configCallback) {
            try {
              if (err) throw new Error();
              custMods.expressionEngine.clearCache();
-             custMods.syncRecordProcessor.clearCache();
+             custMods.syncEventProcessor.clearCache();
              appSet.config = custMods.configHandler.standardize(JSON.parse(data.Body.toString("ascii")), appSet);
              appSet.configState.jsonSource = "S3";
              custMods.configHandler.setSourceId(appSet, data.VersionId);

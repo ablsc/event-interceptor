@@ -28,65 +28,99 @@
     },
     "inputFormats": {
       "type": "object",
-      "patternProperties": {
-        "^.*$": {
+      "properties": {
+        "byEventSource": {
           "type": "object",
-          "properties": {
-            "logFormats": {
+          "patternProperties": {
+            "^.*$": {
               "type": "object",
-              "patternProperties": {
-                "^.*$": {
+              "properties": {
+                "recordFormats": {
                   "type": "object",
-                  "properties": {
-                    "description": {
-                      "type": "string"
-                    },
-                    "format": {
-                      "type": "string"
-                    },
-                    "type": {
-                      "type": "string"
-                    },
-                    "logEntryName": {
-                      "type": "string"
-                    },
-                    "confirmMatch": {
-                      "type": "string"
-                    },
-                    "logToOutputMapping": {
+                  "patternProperties": {
+                    "^.*$": {
                       "type": "object",
-                      "patternProperties": {
-                        "^.*$": {
+                      "properties": {
+                        "description": {
                           "type": "string"
+                        },
+                        "format": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "eventRecordName": {
+                          "type": "string"
+                        },
+                        "confirmMatch": {
+                          "type": "string"
+                        },
+                        "recordToOutputMapping": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
-                      "additionalProperties": false
+                      "required": [
+                        "format",
+                        "type",
+                        "recordToOutputMapping"
+                      ]
                     }
                   },
-                  "required": [
-                    "format",
-                    "type",
-                    "logToOutputMapping"
-                  ]
+                  "additionalProperties": false
+                },
+                "fileFormatMapping": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^.*$": {
+                      "type": "array",
+                      "items": [
+                        {
+                          "type": "string"
+                        }
+                      ],
+                      "minItems": 1
+                    }
+                  },
+                  "additionalProperties": false
                 }
-              },
-              "additionalProperties": false
-            },
-            "fileFormatMapping": {
+              }
+            }
+          }
+        },
+        "byRecordFormat": {
+          "type": "object",
+          "patternProperties": {
+            "^.*$": {
               "type": "object",
-              "patternProperties": {
-                "^.*$": {
-                  "type": "array",
-                  "items": [
-                    {
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "eventSource": {
+                  "type": "string"
+                },
+                "recordFormat": {
+                  "type": "string"
+                },
+                "recordToOutputMapping": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^.*$": {
                       "type": "string"
                     }
-                  ],
-                  "minItems": 1
+                  },
+                  "additionalProperties": false
                 }
-              },
-              "additionalProperties": false
-            }
+              }
+            },
+            "additionalProperties": false
           }
         }
       },

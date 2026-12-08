@@ -27,17 +27,20 @@ var functions = {
       "defaultString": (str, defaultStr) => { return str ?? defaultStr ?? ""; },
       "startsWith": (str1, str2) => str1.startsWith(str2),
       "endsWith": (str1, str2) => str1.endsWith(str2),
+      "trim": (str) => str.trim(),
+      "ltrim": (str) => str.trimLeft(),
+      "rtrim": (str) => str.trimRight(),
       "isObject": (arg) => typeof(arg) === "object" && !Array.isArray(arg) && arg !== null,
-      "parsedInputToMessageInfo": (obj) => {
+      "parsedInputToObject": (obj) => {
         var other = {};
 
         Object.entries(obj).forEach(([k, v]) => {
-          if (k !== "eventSource" && k !== "messageInfo")
+          if (k !== app.settings.refresh.eventSourcePropertyName && k !== app.settings.refresh.complexPropertyName)
             other[k] = v;
           });
 
           return {
-            ...obj.messageInfo,
+            ...obj[app.settings.refresh.complexPropertyName],
             ...other
           };
         },
@@ -50,12 +53,14 @@ var functions = {
     evaluationFunctionsSync = {
       "jexl": (expression, context) => evaluateJexlExpressionSync(expression, context)
     },
+    app,
     properties;
 
 jexl.addFunctions(functions);
 
 // replace setDebug and setCache with setOptions
 
+module.exports.setApp = (v) => { app = v; };
 module.exports.setProperties = (v) => { properties = v; };
 
 module.exports.setDebug = (val) => { debug = val; };

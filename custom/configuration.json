@@ -6,173 +6,245 @@
     }
   },
   "inputFormats": {
-    "nginx": {
-      "logFormats": {
-        "access_5446": {
-          "description": "NGINX access 5446 log format and mapping to output properties",
-          "format": "$remote_addr - $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\" \"$http_x_forwarded_for\" \"$ssl_client_s_dn\" $ssl_protocol/$ssl_cipher $request_length \"$ssl_client_v_start\" \"$ssl_client_v_end\" \"$ssl_client_verify\" $http_content_length \"$ssl_client_i_dn\" $request_time $upstream_connect_time $upstream_header_time $upstream_response_time \"$upstream_addr\" $request_id $server_port $ssl_client_fingerprint $remote_port $log_format ",
-          "type": "nginx format definition",
-          "confirmMatch": "logEntry.properties.log_format == \"access_5446\"",
-          "logToOutputMapping": {
-            "transactionId": "logEntry.properties.request_id",
-            "senderIdentifier": "logEntry.properties.remote_addr",
-            "receiverIdentifier": "messageInfo.srcSrvIP",
-            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "status": "logEntry.properties.status",
-            "eventSource": "eventSource",
-            "transactionDuration": "parseInt(logEntry.properties.request_time * 1000)",
-            "size": "parseInt(logEntry.properties.request_length) + parseInt(logEntry.properties.body_bytes_sent)",
-            "protocol": "\"HTTPS\"",
-            "messageType": "join(slice(split(substr(logEntry.properties.request, indexOf(logEntry.properties.request, \" \") + 1, lastIndexOf(logEntry.properties.request, \" \") - indexOf(logEntry.properties.request, \" \") - 1), \"/\"), 0 - 1))",
-            "direction": "logEntry.properties.remote_addr == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\"",
-            "environment": "logEntry.properties.server_port == 5446 ? \"PROD\" : logEntry.properties.server_port == 5445 ? \"TEST\" : logEntry.properties.server_port % 2 == 1 ? \"PROD\" : \"TEST\""
+    "byEventSource": {
+      "nginx": {
+        "recordFormats": {
+          "access_5446": {
+            "description": "NGINX access 5446 log format and mapping to output properties",
+            "format": "$remote_addr - $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\" \"$http_x_forwarded_for\" \"$ssl_client_s_dn\" $ssl_protocol/$ssl_cipher $request_length \"$ssl_client_v_start\" \"$ssl_client_v_end\" \"$ssl_client_verify\" $http_content_length \"$ssl_client_i_dn\" $request_time $upstream_connect_time $upstream_header_time $upstream_response_time \"$upstream_addr\" $request_id $server_port $ssl_client_fingerprint $remote_port $log_format ",
+            "type": "nginx format definition",
+            "confirmMatch": "eventRecord.properties.log_format == \"access_5446\"",
+            "recordToOutputMapping": {
+              "transactionId": "eventRecord.properties.request_id",
+              "senderIdentifier": "eventRecord.properties.remote_addr",
+              "receiverIdentifier": "messageInfo.srcSrvIP",
+              "timestamp": "replace(replace(toISOString(Date(replace(eventRecord.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "status": "eventRecord.properties.status",
+              "eventSource": "eventSource",
+              "transactionDuration": "parseInt(eventRecord.properties.request_time * 1000)",
+              "size": "parseInt(eventRecord.properties.request_length) + parseInt(eventRecord.properties.body_bytes_sent)",
+              "protocol": "\"HTTPS\"",
+              "messageType": "join(slice(split(substr(eventRecord.properties.request, indexOf(eventRecord.properties.request, \" \") + 1, lastIndexOf(eventRecord.properties.request, \" \") - indexOf(eventRecord.properties.request, \" \") - 1), \"/\"), 0 - 1))",
+              "direction": "eventRecord.properties.remote_addr == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\"",
+              "environment": "eventRecord.properties.server_port == 5446 ? \"PROD\" : eventRecord.properties.server_port == 5445 ? \"TEST\" : eventRecord.properties.server_port % 2 == 1 ? \"PROD\" : \"TEST\""
+            }
+          },
+          "main": {
+            "description": "NGINX main log format and mapping to output properties",
+            "format": "$remote_addr - $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\" \"$http_x_forwarded_for\" $ssl_protocol/$ssl_cipher $request_length $http_content_length $request_time $upstream_connect_time $upstream_header_time $upstream_response_time \"$upstream_addr\" $request_id $server_port $remote_port $log_format ",
+            "type": "nginx format definition",
+            "recordToOutputMapping": {
+              "transactionId": "eventRecord.properties.request_id",
+              "senderIdentifier": "eventRecord.properties.remote_addr",
+              "receiverIdentifier": "messageInfo.srcSrvIP",
+              "timestamp": "replace(replace(toISOString(Date(replace(eventRecord.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "status": "eventRecord.properties.status",
+              "eventSource": "eventSource",
+              "transactionDuration": "parseInt(eventRecord.properties.request_time * 1000)",
+              "size": "parseInt(eventRecord.properties.request_length) + parseInt(eventRecord.properties.body_bytes_sent)",
+              "protocol": "\"HTTPS\"",
+              "messageType": "replace(defaultString(eventRecord.properties.upstream_addr, \"-\"), RegExp(\"^.*\\\\.([^\\\\.]+)$\"), \"$1\")",
+              "direction": "eventRecord.properties.remote_addr == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\"",
+              "environment": "eventRecord.properties.server_port == 445 ? \"TEST\" : \"PROD\""
+            }
+          },
+          "ssl_stream_log": {
+            "description": "NGINX SSL stream log format and mapping to output properties",
+            "format": "$remote_addr $server_port [$time_local] $protocol $bytes_received $bytes_sent $session_time $status $upstream_addr $ssl_cipher $ssl_protocol $ssl_server_name $ssl_session_id $ssl_session_reused ",
+            "type": "nginx format definition",
+            "recordToOutputMapping": {
+              "senderIdentifier": "eventRecord.properties.remote_addr",
+              "receiverIdentifier": "messageInfo.srcSrvIP",
+              "timestamp": "replace(replace(toISOString(Date(replace(eventRecord.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "status": "eventRecord.properties.status",
+              "eventSource": "eventSource",
+              "transactionDuration": "parseInt(eventRecord.properties.session_time * 1000)",
+              "size": "parseInt(eventRecord.properties.bytes_received) + parseInt(eventRecord.properties.bytes_sent)",
+              "protocol": "\"SMTP\""
+            }
+          },
+          "stream_log": {
+            "description": "NGINX stream log format and mapping to output properties",
+            "format": "$remote_addr $server_port [$time_local] $protocol $bytes_received $bytes_sent $session_time $status $upstream_addr ",
+            "type": "nginx format definition",
+            "recordToOutputMapping": {
+              "senderIdentifier": "eventRecord.properties.remote_addr",
+              "receiverIdentifier": "messageInfo.srcSrvIP",
+              "timestamp": "replace(replace(toISOString(Date(replace(eventRecord.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "status": "eventRecord.properties.status",
+              "eventSource": "eventSource",
+              "transactionDuration": "parseInt(eventRecord.properties.session_time * 1000)",
+              "size": "parseInt(eventRecord.properties.bytes_received) + parseInt(eventRecord.properties.bytes_sent)",
+              "protocol": "eventRecord.properties.server_port == 53 ? \"DNS\" : eventRecord.properties.server_port == 7392 ? \"SMTP\" : eventRecord.properties.server_port == 7390 ? \"IMAP\" : eventRecord.properties.server_port == 7391 ? \"POP3\" : \"SFTP\""
+            }
+          },
+          "mail_auth": {
+            "description": "NGINX mail auth log format and mapping to output properties",
+            "format": "$http_client_ip $http_auth_user [$time_local] $http_auth_protocol $http_auth_login_attempt $sent_http_auth_status $http_auth_smtp_helo $http_auth_smtp_from $http_auth_smtp_to ",
+            "type": "nginx format definition",
+            "recordToOutputMapping": {
+              "senderIdentifier": "eventRecord.properties.http_auth_user",
+              "receiverIdentifier": "messageInfo.srcSrvIP",
+              "timestamp": "replace(replace(toISOString(Date(replace(eventRecord.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "status": "eventRecord.properties.status",
+              "eventSource": "eventSource",
+              "protocol": "toUpperCase(eventRecord.properties.http_auth_protocol)",
+              "direction": "eventRecord.properties.http_client_ip == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\""
+            }
+          },
+          "error": {
+            "description": "NGINX error log format and mapping to output properties",
+            "format": "^(?<datetime>[\\d+/ :]+) \\[(?<loglevel>.+)\\] (?<worker>[\\d\\#]+): (?<errormessage>.+), client: (?<client>.+), server: (?<server>.+), request: (?<request>.+), host: (?<host>.+)$",
+            "type": "regular expression",
+            "confirmMatch": "eventRecord.properties.client != undefined && eventRecord.properties.client != null",
+            "recordToOutputMapping": {
+              "senderIdentifier": "eventRecord.properties.client",
+              "receiverIdentifier": "messageInfo.srcSrvIP",
+              "timestamp": "replace(replace(toISOString(Date(eventRecord.properties.datetime)), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "eventSource": "eventSource"
+            }
+          },
+          "error_catch_all": {
+            "description": "NGINX error catch all log format and mapping to output properties",
+            "format": "^(?<datetime>[\\d+/ :]+) \\[(?<loglevel>.+)\\] (?<worker>[\\d\\#]+): (?<message>.+)$",
+            "type": "regular expression",
+            "recordToOutputMapping": {
+              "receiverIdentifier": "messageInfo.srcSrvIP",
+              "timestamp": "replace(replace(toISOString(Date(eventRecord.properties.datetime)), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "eventSource": "eventSource"
+            }
           }
         },
-        "main": {
-          "description": "NGINX main log format and mapping to output properties",
-          "format": "$remote_addr - $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\" \"$http_x_forwarded_for\" $ssl_protocol/$ssl_cipher $request_length $http_content_length $request_time $upstream_connect_time $upstream_header_time $upstream_response_time \"$upstream_addr\" $request_id $server_port $remote_port $log_format ",
-          "type": "nginx format definition",
-          "logToOutputMapping": {
-            "transactionId": "logEntry.properties.request_id",
-            "senderIdentifier": "logEntry.properties.remote_addr",
-            "receiverIdentifier": "messageInfo.srcSrvIP",
-            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "status": "logEntry.properties.status",
-            "eventSource": "eventSource",
-            "transactionDuration": "parseInt(logEntry.properties.request_time * 1000)",
-            "size": "parseInt(logEntry.properties.request_length) + parseInt(logEntry.properties.body_bytes_sent)",
-            "protocol": "\"HTTPS\"",
-            "messageType": "replace(defaultString(logEntry.properties.upstream_addr, \"-\"), RegExp(\"^.*\\\\.([^\\\\.]+)$\"), \"$1\")",
-            "direction": "logEntry.properties.remote_addr == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\"",
-            "environment": "logEntry.properties.server_port == 445 ? \"TEST\" : \"PROD\""
-          }
-        },
-        "ssl_stream_log": {
-          "description": "NGINX SSL stream log format and mapping to output properties",
-          "format": "$remote_addr $server_port [$time_local] $protocol $bytes_received $bytes_sent $session_time $status $upstream_addr $ssl_cipher $ssl_protocol $ssl_server_name $ssl_session_id $ssl_session_reused ",
-          "type": "nginx format definition",
-          "logToOutputMapping": {
-            "senderIdentifier": "logEntry.properties.remote_addr",
-            "receiverIdentifier": "messageInfo.srcSrvIP",
-            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "status": "logEntry.properties.status",
-            "eventSource": "eventSource",
-            "transactionDuration": "parseInt(logEntry.properties.session_time * 1000)",
-            "size": "parseInt(logEntry.properties.bytes_received) + parseInt(logEntry.properties.bytes_sent)",
-            "protocol": "\"SMTP\""
-          }
-        },
-        "stream_log": {
-          "description": "NGINX stream log format and mapping to output properties",
-          "format": "$remote_addr $server_port [$time_local] $protocol $bytes_received $bytes_sent $session_time $status $upstream_addr ",
-          "type": "nginx format definition",
-          "logToOutputMapping": {
-            "senderIdentifier": "logEntry.properties.remote_addr",
-            "receiverIdentifier": "messageInfo.srcSrvIP",
-            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "status": "logEntry.properties.status",
-            "eventSource": "eventSource",
-            "transactionDuration": "parseInt(logEntry.properties.session_time * 1000)",
-            "size": "parseInt(logEntry.properties.bytes_received) + parseInt(logEntry.properties.bytes_sent)",
-            "protocol": "logEntry.properties.server_port == 53 ? \"DNS\" : logEntry.properties.server_port == 7392 ? \"SMTP\" : logEntry.properties.server_port == 7390 ? \"IMAP\" : logEntry.properties.server_port == 7391 ? \"POP3\" : \"SFTP\""
-          }
-        },
-        "mail_auth": {
-          "description": "NGINX mail auth log format and mapping to output properties",
-          "format": "$http_client_ip $http_auth_user [$time_local] $http_auth_protocol $http_auth_login_attempt $sent_http_auth_status $http_auth_smtp_helo $http_auth_smtp_from $http_auth_smtp_to ",
-          "type": "nginx format definition",
-          "logToOutputMapping": {
-            "senderIdentifier": "logEntry.properties.http_auth_user",
-            "receiverIdentifier": "messageInfo.srcSrvIP",
-            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.time_local, \":\", \" \"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "status": "logEntry.properties.status",
-            "eventSource": "eventSource",
-            "protocol": "toUpperCase(logEntry.properties.http_auth_protocol)",
-            "direction": "logEntry.properties.http_client_ip == \"34.196.15.71\" ? \"INTERNAL\" : \"IN\""
-          }
-        },
-        "error": {
-          "description": "NGINX error log format and mapping to output properties",
-          "format": "^(?<datetime>[\\d+/ :]+) \\[(?<loglevel>.+)\\] (?<worker>[\\d\\#]+): (?<errormessage>.+), client: (?<client>.+), server: (?<server>.+), request: (?<request>.+), host: (?<host>.+)$",
-          "type": "regular expression",
-          "confirmMatch": "logEntry.properties.client != undefined && logEntry.properties.client != null",
-          "logToOutputMapping": {
-            "senderIdentifier": "logEntry.properties.client",
-            "receiverIdentifier": "messageInfo.srcSrvIP",
-            "timestamp": "replace(replace(toISOString(Date(logEntry.properties.datetime)), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "eventSource": "eventSource"
-          }
-        },
-        "error_catch_all": {
-          "description": "NGINX error catch all log format and mapping to output properties",
-          "format": "^(?<datetime>[\\d+/ :]+) \\[(?<loglevel>.+)\\] (?<worker>[\\d\\#]+): (?<message>.+)$",
-          "type": "regular expression",
-          "logToOutputMapping": {
-            "receiverIdentifier": "messageInfo.srcSrvIP",
-            "timestamp": "replace(replace(toISOString(Date(logEntry.properties.datetime)), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "eventSource": "eventSource"
-          }
+        "fileFormatMapping": {
+          "/var/log/nginx/access.log": [
+            "main"
+          ],
+          "/var/log/nginx/access_portals.log": [
+            "main"
+          ],
+          "/var/log/nginx/access_hispdirect_webmail.log": [
+            "main"
+          ],
+          "/var/log/nginx/access_442.log": [
+            "main"
+          ],
+          "/var/log/nginx/access_443.log": [
+            "access_5446",
+            "main"
+          ],
+          "/var/log/nginx/access_445.log": [
+            "main"
+          ],
+          "/var/log/nginx/access_4600.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_4601.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_4602.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_4603.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_4604.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_4605.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_4606.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_4608.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_5445.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/access_5446.log": [
+            "access_5446"
+          ],
+          "/var/log/nginx/dns.log": [
+            "stream_log"
+          ],
+          "/var/log/nginx/imap.log": [
+            "stream_log"
+          ],
+          "/var/log/nginx/pop3.log": [
+            "stream_log"
+          ],
+          "/var/log/nginx/smtp.log": [
+            "stream_log"
+          ],
+          "/var/log/nginx/sftp-key.log": [
+            "stream_log"
+          ],
+          "/var/log/nginx/sftp-service.log": [
+            "stream_log"
+          ],
+          "/var/log/nginx/sftp-password.log": [
+            "stream_log"
+          ],
+          "/var/log/nginx/internal-smtp.log": [
+            "ssl_stream_log"
+          ],
+          "/var/log/nginx/mail_auth.log": [
+            "mail_auth"
+          ],
+          "/var/log/nginx/error.log": [
+            "error",
+            "error_catch_all"
+          ]
         }
       },
-      "fileFormatMapping": {
-        "/var/log/nginx/access.log": [ "main" ],
-        "/var/log/nginx/access_portals.log": [ "main" ],
-        "/var/log/nginx/access_hispdirect_webmail.log": [ "main" ],
-        "/var/log/nginx/access_442.log": [ "main" ],
-        "/var/log/nginx/access_443.log": [ "access_5446", "main" ],
-        "/var/log/nginx/access_445.log": [ "main" ],
-        "/var/log/nginx/access_4600.log": [ "access_5446" ],
-        "/var/log/nginx/access_4601.log": [ "access_5446" ],
-        "/var/log/nginx/access_4602.log": [ "access_5446" ],
-        "/var/log/nginx/access_4603.log": [ "access_5446" ],
-        "/var/log/nginx/access_4604.log": [ "access_5446" ],
-        "/var/log/nginx/access_4605.log": [ "access_5446" ],
-        "/var/log/nginx/access_4606.log": [ "access_5446" ],
-        "/var/log/nginx/access_4608.log": [ "access_5446" ],
-        "/var/log/nginx/access_5445.log": [ "access_5446" ],
-        "/var/log/nginx/access_5446.log": [ "access_5446" ],
-        "/var/log/nginx/dns.log": [ "stream_log" ],
-        "/var/log/nginx/imap.log": [ "stream_log" ],
-        "/var/log/nginx/pop3.log": [ "stream_log" ],
-        "/var/log/nginx/smtp.log": [ "stream_log" ],
-        "/var/log/nginx/sftp-key.log": [ "stream_log" ],
-        "/var/log/nginx/sftp-service.log": [ "stream_log" ],
-        "/var/log/nginx/sftp-password.log": [ "stream_log" ],
-        "/var/log/nginx/internal-smtp.log": [ "ssl_stream_log" ],
-        "/var/log/nginx/mail_auth.log": [ "mail_auth" ],
-        "/var/log/nginx/error.log": [ "error", "error_catch_all" ]
+      "haproxy": {
+        "recordFormats": {
+          "log": {
+            "description": "HAProxy log format and mapping to output properties",
+            "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+) (?<hostname>[^ ]+) (?<service>[^ ]+): (?<ci>.+):(?<cp>.+) (?<fi>.+):(?<fp>.+) (?<bi>.+):(?<bp>.+) (?<si>.+):(?<sp>.+) \\[(?<t>.+)\\] (?<ft>.+) (?<b>.+)/(?<s>.+) (?<Tw>.+)/(?<Tc>.+)/(?<Tt>.+) (?<B>.+) (?<ts>.+) (?<ac>.+)/(?<fc>.+)/(?<bc>.+)/(?<sc>.+)/(?<rc>.+) (?<sq>.+)/(?<bq>.+) ",
+            "type": "regular expression",
+            "confirmMatch": "eventRecord.properties.ci != undefined && eventRecord.properties.ci != null",
+            "recordToOutputMapping": {
+              "senderIdentifier": "eventRecord.properties.bi",
+              "receiverIdentifier": "eventRecord.properties.si",
+              "timestamp": "replace(replace(toISOString(Date(replace(eventRecord.properties.t, \":\", \" \") + replace(messageInfo.collectedAt, RegExp(\"^.*(.{6})$\"), \"$1\"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "eventSource": "eventSource",
+              "size": "eventRecord.properties.B",
+              "protocol": "substr(eventRecord.properties.ft, indexOf(eventRecord.properties.ft, \"-\") + 1)",
+              "environment": "\"PROD\""
+            }
+          },
+          "catch_all": {
+            "description": "HAProxy catch all log format and mapping to output properties",
+            "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+) (?<hostname>[^ ]+) (?<service>[^ ]+): (?<message>.+)$",
+            "type": "regular expression",
+            "recordToOutputMapping": {
+              "receiverIdentifier": "messageInfo.srcSrvIP",
+              "timestamp": "replace(replace(toISOString(Date((split(messageInfo.collectedAt, \"-\")[0] - (split(eventRecord.properties.datetime, \" \")[0] == \"Dec\" && split(messageInfo.collectedAt, \"-\")[1] == \"01\" ? 1 : 0)) + \" \" + eventRecord.properties.datetime + replace(messageInfo.collectedAt, RegExp(\"^.*(.{6})$\"), \"$1\"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
+              "eventSource": "eventSource"
+            }
+          }
+        },
+        "fileFormatMapping": {
+          "/var/log/haproxy.log": [
+            "log",
+            "catch_all"
+          ]
+        }
       }
     },
-    "haproxy": {
-      "logFormats": {
-        "log": {
-          "description": "HAProxy log format and mapping to output properties",
-          "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+) (?<hostname>[^ ]+) (?<service>[^ ]+): (?<ci>.+):(?<cp>.+) (?<fi>.+):(?<fp>.+) (?<bi>.+):(?<bp>.+) (?<si>.+):(?<sp>.+) \\[(?<t>.+)\\] (?<ft>.+) (?<b>.+)/(?<s>.+) (?<Tw>.+)/(?<Tc>.+)/(?<Tt>.+) (?<B>.+) (?<ts>.+) (?<ac>.+)/(?<fc>.+)/(?<bc>.+)/(?<sc>.+)/(?<rc>.+) (?<sq>.+)/(?<bq>.+) ",
-          "type": "regular expression",
-          "confirmMatch": "logEntry.properties.ci != undefined && logEntry.properties.ci != null",
-          "logToOutputMapping": {
-            "senderIdentifier": "logEntry.properties.bi",
-            "receiverIdentifier": "logEntry.properties.si",
-            "timestamp": "replace(replace(toISOString(Date(replace(logEntry.properties.t, \":\", \" \") + replace(messageInfo.collectedAt, RegExp(\"^.*(.{6})$\"), \"$1\"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "eventSource": "eventSource",
-            "size": "logEntry.properties.B",
-            "protocol": "substr(logEntry.properties.ft, indexOf(logEntry.properties.ft, \"-\") + 1)",
-            "environment": "\"PROD\""
-          }
-        },
-        "catch_all": {
-          "description": "HAProxy catch all log format and mapping to output properties",
-          "format": "^(?<datetime>\\w+ +\\d+ \\d+:\\d+:\\d+) (?<hostname>[^ ]+) (?<service>[^ ]+): (?<message>.+)$",
-          "type": "regular expression",
-          "logToOutputMapping": {
-            "receiverIdentifier": "messageInfo.srcSrvIP",
-            "timestamp": "replace(replace(toISOString(Date((split(messageInfo.collectedAt, \"-\")[0] - (split(logEntry.properties.datetime, \" \")[0] == \"Dec\" && split(messageInfo.collectedAt, \"-\")[1] == \"01\" ? 1 : 0)) + \" \" + logEntry.properties.datetime + replace(messageInfo.collectedAt, RegExp(\"^.*(.{6})$\"), \"$1\"))), \"T\", \" \"), RegExp(\".{5}$\"), \"\")",
-            "eventSource": "eventSource"
-          }
+    "byRecordFormat": {
+      "^(?<host>[\\d.]+) (?<ident>\\S+) (?<authuser>\\S+) \\[(?<isoTs>[\\w:/]+)(?<timezone>\\s[\\+\\-]\\d{4}){0,1}\\] \"(?<request>.+?)\" (?<response>\\d{3}) (?<bytes>\\d+) ": {
+        "description": "Apache Log format parser from Amazon serverless app repo example kinesis-firehose-apachelog-to-json",
+        "eventSource": "httpd",
+        "recordFormat": "common",
+        "recordToOutputMapping": {
+          "receiverIdentifier": "eventRecord.properties.host",
+          "senderIdentifier": "eventRecord.properties.authuser",
+          "timestamp": "eventRecord.properties.isoTs eventRecord.properties.timezone",
+          "size": "eventRecord.properties.bytes"
         }
-      },
-      "fileFormatMapping": {
-        "/var/log/haproxy.log": [ "log", "catch_all" ]
       }
     }
   },
@@ -333,7 +405,7 @@
   },
   "outputFormats": {
     "nginx": {
-      "jsonByInputFormat": { 
+      "jsonByInputFormat": {
         "access_5446": {
           "trxId": "{{transactionId}}",
           "sender": "{{senderIdentifier}}",
@@ -496,7 +568,7 @@
           "protocol": "{{protocol}}",
           "messageInfo": null
         }
-      },      
+      },
       "postOperations": [
         {
           "conditions": {
@@ -541,7 +613,7 @@
             {
               "type": "jexl",
               "srcObject": "input",
-              "expression": "stringify(parsedInputToMessageInfo(parsedInput))",
+              "expression": "stringify(parsedInputToObject(parsedInput))",
               "dstProperty": "messageInfo"
             }
           ]
@@ -595,12 +667,14 @@
             {
               "type": "jexl",
               "srcObject": "input",
-              "expression": "stringify(parsedInputToMessageInfo(parsedInput))",
+              "expression": "stringify(parsedInputToObject(parsedInput))",
               "dstProperty": "messageInfo"
             }
           ]
         }
       ]
     }
-  }
+  },
+  "configMD5": "c903392fd8652859f5de306e4c269fec",
+  "repoCommitId": "a74a8723756684ff345a2a7facbf06516efaa4a1"
 }

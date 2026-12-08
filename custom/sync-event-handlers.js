@@ -6,16 +6,16 @@ const zlib = require("zlib");
 var app,
     appSet,
     luxon,
-    syncRecordProcessor,
+    syncEventProcessor,
     properties;
 
+module.exports.setApp = (v) => { app = v; };
 module.exports.setProperties = (v) => { properties = v; };
 
-module.exports.init = (argApp, argLuxon, argSRP) => {
-  app = argApp;
-  appSet = argApp.settings;
+module.exports.init = (argLuxon, argSEP) => {
+  appSet = app.settings;
   luxon = argLuxon;
-  syncRecordProcessor = argSRP;
+  syncEventProcessor = argSEP;
 };
 
 const handlers = {
@@ -23,10 +23,11 @@ const handlers = {
   "haproxy": (v) => new RegExp(v.format)
 };
 
-module.exports.handlers = handlers;
+//module.exports.handlers = handlers;
 
 module.exports.lineParsers = {
-  "json": (line) => { try { return JSON.parse(line); } catch (e) { return null; } }
+  "json": (line) => { try { return JSON.parse(line); } catch (e) { return null; } },
+  "text": (line) => line
 };
 
 module.exports.missingPropertiesTemplate = {
@@ -40,17 +41,17 @@ module.exports.parserMappingByType = {
 };
 
 module.exports.parserLambdaByType = {
-  "regular expression": (parsedLogEntry, logEntry, parser) => { parsedLogEntry.properties = (logEntry.match(parser.parser) ?? {}).groups; },
-  "nginx format definition": (parsedLogEntry, logEntry, parser) => {
-    parser.parser.parseLine(logEntry, (data) => { parsedLogEntry.properties = data; });
+  "regular expression": (parsedEventRecord, eventRecord, parser) => { parsedEventRecord.properties = (eventRecord.match(parser.parser) ?? {}).groups; },
+  "nginx format definition": (parsedEventRecord, eventRecord, parser) => {
+    parser.parser.parseLine(eventRecord, (data) => { parsedEventRecord.properties = data; });
   }
 };
 
-module.exports.syncHandleAll = (logHandler, records) => { // proposed name change syncHandleDeliveryStreamEventRecords
+module.exports.syncHandleAll = (eventHandler, records) => { // proposed name change syncHandleDeliveryStreamEventRecords
   var result = { "records": [] };
 
   for (var record of records)
-    appendRecords(record.recordId, syncHandleBlob(logHandler, record.data), result);
+    appendRecords(record.recordId, syncHandleBlob(eventHandler, record.data), result);
 
   if (appSet.refresh.debug)
     app.log("SYNC OUTPUT", { "result": result }, app);
@@ -70,11 +71,11 @@ function appendRecords(id, data, result) { // proposed name change appendDeliver
 // unlike syncHandleDeliveryStreamEventRecords (which returns results to the DeliveryStream),
 // syncHandleEventBridgePipelineEventRecord's results are returned to the EventBridge Pipeline but since the
 // Pipeline is a one way flow the results don't reach the Data Stream
-module.exports.syncHandleEventBridgePipelineEventRecords = (logHandler, records) => {
+module.exports.syncHandleEventBridgePipelineEventRecords = (eventHandler, records) => {
   var result = [];
 
   for (var record of records)
-    addEventBridgePipelineEventRecord(record, syncHandleBlob(logHandler, record.data), result);
+    addEventBridgePipelineEventRecord(record, syncHandleBlob(eventHandler, record.data), result);
 
   if (appSet.refresh.debug)
     app.log("SYNC OUTPUT ", { "result": result }, app);
@@ -88,10 +89,10 @@ function addEventBridgePipelineEventRecord(record, data, result) {
   result.push(recordClone);
 }
 
-function syncHandleBlob(logHandler, data) {
+function syncHandleBlob(eventHandler, data) {
   var result = [];
 
-  prepToProcess(data).split("\n").forEach((line) => syncRecordProcessor.handleLineOnCondition(line, logHandler, result));
+  prepToProcess(data).split("\n").forEach((line) => syncEventProcessor.handleLineOnCondition(line, eventHandler, result));
 
   return result;
 }
@@ -103,7 +104,7 @@ function prepToProcess(data) {
   return (decodedView.slice(0, appSet.refresh.gzipHeaderLength).toString() === appSet.refresh.gzipHeader ? zlib.unzipSync(decoded) : decoded).toString();
 }
 
-module.exports.SyncLogHandler = class SyncLogHandler {
+module.exports.SyncEventHandler = class SyncEventHandler {
   #handlerCollection = new SyncHandlerCollection();
   #parsers = {};
 
@@ -121,7 +122,7 @@ module.exports.SyncLogHandler = class SyncLogHandler {
       //if (e.message.indexOf("Cannot read properties of undefined") !== 0)
       if (e.message && e.message.indexOf(" is not a function") === -1)
         throw e;
-      this.#parsers[key] = (junk1, obj, junk2) => syncRecordProcessor.fallbackHandler(obj);
+      this.#parsers[key] = (junk1, obj, junk2) => syncEventProcessor.fallbackHandler(obj);
       return this.#process(key, obj);
     }
   }
@@ -142,15 +143,15 @@ class SyncHandlerCollection {
   #handlers = {};
 
   add(conf, key, value) {
-    this.#handlers[key] = new SyncLogHandlerImpl(conf, key, value);
+    this.#handlers[key] = new SyncEventHandlerImpl(conf, key, value);
   }
 
   parse(input, key) {
-    return syncRecordProcessor.parseInput(input, key, this.#handlers);
+    return syncEventProcessor.parseInput(input, key, this.#handlers);
   }
 }
 
-class SyncLogHandlerImpl {
+class SyncEventHandlerImpl {
   #confSection;
   #parsers;
 
@@ -158,17 +159,19 @@ class SyncLogHandlerImpl {
     this.#confSection = section;
     this.#parsers = {};
 
-    Object.entries(obj[section].logFormats).forEach(([k, v]) => {
+    Object.entries(obj.byEventSource[section].recordFormats).forEach(([k, v]) => {
       this.#parsers[k] = {
         "parser": this.#adjustParser(parser(v)),
         "type": v.type,
         "formatName": k
       };
     });
+
+    // add parsers byRecordFormat
   }
 
   fileFormats(file) {
-    return appSet.config.inputFormats[this.#confSection].fileFormatMapping[file];
+    return appSet.config.inputFormats.byEventSource[this.#confSection].fileFormatMapping[file];
   }
 
   parsers() {

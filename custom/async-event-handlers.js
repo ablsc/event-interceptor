@@ -5,22 +5,22 @@ const zlib = require("zlib");
 
 var app,
     appSet,
-    syncRecordProcessor,
+    syncEventProcessor,
     properties;
 
+module.exports.setApp = (v) => { app = v; };
 module.exports.setProperties = (v) => { properties = v; };
 
-module.exports.init = (argApp, argSRP) => {
-  app = argApp;
-  appSet = argApp.settings;
-  syncRecordProcessor = argSRP;
+module.exports.init = (argSEP) => {
+  appSet = app.settings;
+  syncEventProcessor = argSEP;
 };
 
-module.exports.asyncHandleAll = (logHandler, records, cb) => {
+module.exports.asyncHandleAll = (eventHandler, records, cb) => {
   var result = { "records": [] };
 
   asyncMod.eachLimit(records, 1, (record, cb) => {
-    asyncHandleBlob(logHandler, record.data, (data) => { appendRecords(record.recordId, data, result); cb(); });
+    asyncHandleBlob(eventHandler, record.data, (data) => { appendRecords(record.recordId, data, result); cb(); });
   }, () => returnResult(result, cb));
 };
 
@@ -39,10 +39,10 @@ function returnResult(result, cb) {
   cb(null, result);
 }
 
-function asyncHandleBlob(logHandler, data, cb) {
+function asyncHandleBlob(eventHandler, data, cb) {
   var result = [];
 
-  asyncMod.eachLimit(prepToProcess(data).split("\n"), appSet.refresh.recordsToQueue, (line, cb) => { syncRecordProcessor.handleLineOnCondition(line, logHandler, result); cb(); }, () => cb(result));
+  asyncMod.eachLimit(prepToProcess(data).split("\n"), appSet.refresh.recordsToQueue, (line, cb) => { syncEventProcessor.handleLineOnCondition(line, eventHandler, result); cb(); }, () => cb(result));
 }
 
 function prepToProcess(data) {

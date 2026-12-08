@@ -11,11 +11,16 @@ const ajv = {
   "validate": null
 };
 
-var properties;
+var app,
+    appSet,
+    properties;
 
+module.exports.setApp = (v) => { app = v; };
 module.exports.setProperties = (v) => { properties = v; };
 
-module.exports.init = (appSet) => {
+module.exports.init = () => {
+  appSet = app.settings;
+
   ajv.module = require(appSet.ajv.module);
 
   var opts = cloneDeep(appSet.ajv.options),
@@ -30,7 +35,7 @@ module.exports.init = (appSet) => {
   ajv.validate = ajv.instance.getSchema(rootSchema.$id);
 };
 
-module.exports.standardize = (config, appSet) => {
+module.exports.standardize = (config) => {
   validateJSON(config);
 
   var result = verifyMD5MatchesConfig(config);
@@ -40,11 +45,11 @@ module.exports.standardize = (config, appSet) => {
     console.log(appSet.configState.unexpectedState);
   }
 
-  Object.entries(config.inputFormats).forEach(([k, v]) => {
+  Object.entries(config.inputFormats.byEventSource).forEach(([k, v]) => {
     Object.entries(v).forEach(([k, v]) => {
       Object.entries(v).forEach(([k, v]) => {
         v.confirmMatch = v.confirmMatch ?? "true";
-        v.logEntryName = v.logEntryName ?? "logEntry";
+        v.eventRecordName = v.eventRecordName ?? "eventRecord";
       });
     });
   });
@@ -181,7 +186,7 @@ function combineConditions(conditions, combiner) {
 // this modules interface could be cleaned up by using a class that encapsulates the idea behind fallback and setSourceId and standardize would no longer need to be exposed
 // app would be a member variable of this new class and the code in index.js's s3Callback would be reduced, no setting jsonSource in s3Callback for example
 
-module.exports.fallback = (appSet) => {
+module.exports.fallback = () => {
   if (appSet.refresh.configFallback && appSet.config === null) {
     appSet.config = module.exports.standardize(require(resolvePath(appSet.resources.json.configuration)), appSet);
     appSet.configState.jsonSource = "embedded";
@@ -189,7 +194,7 @@ module.exports.fallback = (appSet) => {
   }
 };
 
-module.exports.setSourceId = (appSet, versionId) => {
+module.exports.setSourceId = (versionId) => {
   appSet.configState.versionId = appSet.configState.repoCommitId = null;
   appSet.configState.configMD5 = appSet.config.configMD5;
   if (versionId)

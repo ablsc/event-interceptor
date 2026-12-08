@@ -34,21 +34,23 @@ module.exports.settings = {
   },
   "resources": {
     "js": {
-      "asyncLogHandlers": "./custom/async-log-handlers.js",
-      "syncLogHandlers": "./custom/sync-log-handlers.js",
+      "asyncEventHandlers": "./custom/async-event-handlers.js",
+      "syncEventHandlers": "./custom/sync-event-handlers.js",
       "expressionEngine": "./custom/expression-engine.js",
       "propertySplitter": "./custom/property-name-splitter.js",
       "configHandler": "./custom/configuration.js",
       "spacer": "./custom/spacer.js",
-      "syncRecordProcessor": "./custom/sync-record-processor.js"
+      "syncEventProcessor": "./custom/sync-event-processor.js"
     },
     "json": {
       "configuration": "./custom/configuration.json",
-      "rootSchema": "./custom/schemas/event-log-interceptor.json",
-      "defsSchema": "./custom/schemas/event-log-intercepror-defs.json"
+      "rootSchema": "./custom/schemas/event-interceptor.json",
+      "defsSchema": "./custom/schemas/event-interceptor-defs.json"
     }
   },
   "refresh": {
+    "eventSourcePropertyName": process.env["EVENT_SOURCE_PROPERTY_NAME"] ?? "eventSource",
+    "complexPropertyName": process.env["COMPLEX_PROPERTY_NAME"] ?? "messageInfo",
     "asyncProcessing": (process.env["ASYNC_PROCESSING"] ?? "false").toLowerCase() === "true",
     "configReloadFrequency": isNaN(parseInt(process.env["CONFIG_RELOAD_FREQUENCY"])) ? 300000 : parseInt(process.env["CONFIG_RELOAD_FREQUENCY"]),
     "recordsToQueue": isNaN(parseInt(process.env["RECORDS_TO_QUEUE"])) ? 1 : parseInt(process.env["RECORDS_TO_QUEUE"]),
@@ -76,9 +78,9 @@ module.exports.settings = {
 
 module.exports.modules = null;
 
-module.exports.asyncHandler = (logHandler, records, handleAll, callback) => { handleAll(logHandler, records, callback); };
+module.exports.asyncHandler = (eventHandler, records, handleAll, callback) => { handleAll(eventHandler, records, callback); };
 
-module.exports.syncHandler = (logHandler, records, handleAll, callback) => { callback(null, handleAll(logHandler, records)); };
+module.exports.syncHandler = (eventHandler, records, handleAll, callback) => { callback(null, handleAll(eventHandler, records)); };
 
 module.exports.trxMetaInfo = (app, luxon) => {
   return {
