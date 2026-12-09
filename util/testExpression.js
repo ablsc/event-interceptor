@@ -25,7 +25,9 @@ const custMods = {
   spacer: require(resolvePath(appSet.resources.js.spacer))
 };
 
+custMods.expressionEngine.setApp(app);
 custMods.expressionEngine.setProperties({ "path": appSet.resources.js.expressionEngine });
+custMods.spacer.setApp(app);
 custMods.spacer.setProperties({ "path": appSet.resources.js.spacer });
 
 var format = app.settings.refresh.standardizedDateTimeFormat,

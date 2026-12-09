@@ -37,7 +37,7 @@ jobs:
           cp custom/configuration.json target
           node util/validateJSON.js
           node util/validateConsistency.js
-          node util/testExpression.js
+          TZ=UTC node util/testExpression.js
           CACHE_EXPRESSIONS=true CACHE_TEMPLATES=true TZ=UTC node util/testLambda.js
           chmod a+r ./target/*
 
