@@ -34,6 +34,8 @@ var functions = {
       "parsedInputToObject": (obj) => {
         var other = {};
 
+console.log(`parsedInputToObject: ${app.settings}`);
+
         Object.entries(obj).forEach(([k, v]) => {
           if (k !== app.settings.refresh.eventSourcePropertyName && k !== app.settings.refresh.complexPropertyName)
             other[k] = v;

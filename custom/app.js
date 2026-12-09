@@ -83,6 +83,9 @@ module.exports.asyncHandler = (eventHandler, records, handleAll, callback) => { 
 module.exports.syncHandler = (eventHandler, records, handleAll, callback) => { callback(null, handleAll(eventHandler, records)); };
 
 module.exports.trxMetaInfo = (app, luxon) => {
+
+console.log(`trxMetaInfo: ${app.settings}`);
+
   return {
     "timestamp": luxon.DateTime.now().setZone(app.settings.refresh.standardizedTimezone).toFormat(app.settings.refresh.standardizedDateTimeFormat),
     "awsRequestId": app.currentExecution.context.awsRequestId,
@@ -99,10 +102,16 @@ module.exports.log = (prefix, obj, app) => {
 };
 
 function logString(message, app) {
+
+console.log(`logString: ${app.settings}`);
+
   for (var i = 0; i < message.length; i += app.settings.refresh.logChunkSize)
     console.log(message.substr(i, i + app.settings.refresh.logChunkSize));
 }
 
 function prepareValue(str, app) {
+
+console.log(`prepareValue: ${app.settings}`);
+
   return app.settings.refresh.base64EncodeLogs ? Buffer.from(str).toString("base64") : str;
 }
