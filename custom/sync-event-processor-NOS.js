@@ -225,9 +225,9 @@ function performParse(input, handler, eventRecord) {
 
 function executeParse(parsedEventRecord, eventRecord, parser) {
   try {
-    eventHandlers.parserLambdaByType[parser.type](parsedEventRecord, eventRecord, parser);
+    app.parserLambdaByType[parser.inputFormat.type](parsedEventRecord, eventRecord, parser);
   } catch (e) {
-    console.error({ "errorReason": "unknown format type", "format": parser.formatName, "type": parser.type });
+    console.error({ "errorReason": "unknown format type", "format": parser.formatName, "type": parser.inputFormat.type });
   }
 
   return true;
@@ -250,10 +250,10 @@ function logFailedParse(parsedEventRecord, fileFormats, parsers) {
 }
 
 function buildMissingPropertiesObject(parser) {
-  var result = { "errorReason": "properties missing and unknown format type", "format": parser.formatName, "type": parser.type };
+  var result = { "errorReason": "properties missing and unknown format type", "format": parser.formatName, "type": parser.inputFormat.type };
 
-  if (eventHandlers.parserMappingByType.hasOwnProperty(parser.type))
-    result = parse(eventHandlers.missingPropertiesTemplate)({ "parser": exprEng.evaluateByJexlSync(eventHandlers.parserMappingByType[parser.type], parser) });
+  if (app.parserMappingByType.hasOwnProperty(parser.inputFormat.type))
+    result = parse(eventHandlers.missingPropertiesTemplate)({ "parser": exprEng.evaluateByJexlSync(app.parserMappingByType[parser.inputFormat.type], parser) });
 
   return result;
 }

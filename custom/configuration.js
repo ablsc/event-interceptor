@@ -54,6 +54,10 @@ module.exports.standardize = (config) => {
     });
   });
 
+  Object.entries(config.inputFormats.byRecordFormat).forEach(([k, v]) => {
+    v.eventRecordName = v.eventRecordName ?? "eventRecord";
+  });
+
   config.inputFallback.default.transforms.forEach((elem) => {
     standardizeCondition(elem);
     if (appSet.refresh.combineExpressions)

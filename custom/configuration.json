@@ -235,15 +235,26 @@
       }
     },
     "byRecordFormat": {
-      "^(?<host>[\\d.]+) (?<ident>\\S+) (?<authuser>\\S+) \\[(?<isoTs>[\\w:/]+)(?<timezone>\\s[\\+\\-]\\d{4}){0,1}\\] \"(?<request>.+?)\" (?<response>\\d{3}) (?<bytes>\\d+) ": {
+      "apache-common": {
         "description": "Apache Log format parser from Amazon serverless app repo example kinesis-firehose-apachelog-to-json",
         "eventSource": "httpd",
-        "recordFormat": "common",
+        "format": "^(?<host>[\\d.]+) (?<ident>\\S+) (?<authuser>\\S+) \\[(?<isoTs>[\\w:/]+)(?<timezone>\\s[\\+\\-]\\d{4}){0,1}\\] \"(?<request>.+?)\" (?<response>\\d{3}) (?<bytes>\\d+) ",
+        "type": "regular expression",
         "recordToOutputMapping": {
           "receiverIdentifier": "eventRecord.properties.host",
           "senderIdentifier": "eventRecord.properties.authuser",
           "timestamp": "eventRecord.properties.isoTs eventRecord.properties.timezone",
           "size": "eventRecord.properties.bytes"
+        }
+      },
+      "syslog": {
+        "description": "syslog format parser from Amazon serverless app repo example kinesis-firehose-syslog-to-json",
+        "eventSource": "syslogd",
+        "format": "^(?<timestamp>(?:\\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b\\s+(?:(?:0[1-9])|(?:[12][0-9])|(?:3[01])|[1-9])\\s+(?:(?:2[0123]|[01]?[0-9]):(?:[0-5][0-9]):(?:(?:[0-5]?[0-9]|60)(?:[:\\.,][0-9]+)?)))) (?:<(?:[0-9]+).(?:[0-9]+)> )?(?<hostname>(?:[a-zA-Z0-9._-]+)) (?<program>[\\w\\._/%-]+)(?:\\[(?<processid>(?:[1-9][0-9]*))\\])?: (?<message>.*)$",
+        "type": "regular expression",
+        "recordToOutputMapping": {
+          "receiverIdentifier": "eventRecord.properties.hostname",
+          "timestamp": "eventRecord.properties.timestamp"
         }
       }
     }

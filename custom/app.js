@@ -1,5 +1,6 @@
 "use strict";
 
+const NginxParser = require("nginxparser");
 const cloneDeep = require("clone-deep");
 
 module.exports.settings = {
@@ -76,11 +77,26 @@ module.exports.settings = {
   }
 };
 
-module.exports.modules = null;
-
 module.exports.asyncHandler = (eventHandler, records, handleAll, callback) => { handleAll(eventHandler, records, callback); };
 
 module.exports.syncHandler = (eventHandler, records, handleAll, callback) => { callback(null, handleAll(eventHandler, records)); };
+
+module.exports.formatParsers = {
+  "regular expression": (v) => new RegExp(v.format),
+  "nginx format definition": (v) => new NginxParser(v.format)
+};
+
+module.exports.parserMappingByType = {
+  "regular expression": "toJSString(parser)",
+  "nginx format definition": "toJSString(parser.parser)"
+};
+
+module.exports.parserLambdaByType = {
+  "regular expression": (parsedEventRecord, eventRecord, parser) => { parsedEventRecord.properties = (eventRecord.match(parser.parser) ?? {}).groups; },
+  "nginx format definition": (parsedEventRecord, eventRecord, parser) => {
+    parser.parser.parseLine(eventRecord, (data) => { parsedEventRecord.properties = data; });
+  }
+};
 
 module.exports.trxMetaInfo = (app, luxon) => {
   return {

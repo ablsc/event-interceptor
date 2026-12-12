@@ -118,15 +118,15 @@ function cleanse(obj) {
 
 function transformParsedLine(eventHandler, parser) {
   var processed,
-      result;
+      result = parser.getParsedLine();
 
   try {
-    if ((appSet.config.inputFormats.byEventSource[parser.getParsedLine()[appSet.refresh.eventSourcePropertyName]] ?? {}).passThrough) { // we may not need/want this if eventHandler.handle and transformToOutputFormat lets input JSON event to pass through without alteration, however this makes it clear and simple
-      result = parser.getParsedLine();
+    if ((appSet.config.inputFormats.byEventSource[result[appSet.refresh.eventSourcePropertyName]] ?? {}).passThrough) {
       
     // whatever use of a rules engine goes in the else below will need to be place here too
     } else {
-      processed = eventHandler.handle(parser.getParsedLine()[appSet.refresh.eventSourcePropertyName], parser.getParsedLine());
+      var eventSource = typeof(result) === "object" ? result[appSet.refresh.eventSourcePropertyName] : eventHandler.findMatch(result).eventSource;
+      processed = eventHandler.handle(eventSource, result);
 
     // Calling the condition-action will likely be right before the return statement for this function and not here
     //
@@ -196,7 +196,17 @@ function filterOutput(obj) {
 }
 
 function parseInput(input, key, handlers) {
-  return buildOutput(input, performParse(input, handlers[key], (input[appSet.refresh.complexPropertyName].unencodedLine ?? Buffer.from(input[appSet.refresh.complexPropertyName].base64EncodedLine, "base64").toString()).replace(/\n$/, "")));
+  return (typeof(input) === "object" ? parseObjectInput : parseStringInput)(input, key, handlers);
+}
+
+function parseObjectInput(input, key, handlers) {
+  return buildOutputFromObject(input, performObjectParse(input, handlers[key], (input[appSet.refresh.complexPropertyName].unencodedLine ?? Buffer.from(input[appSet.refresh.complexPropertyName].base64EncodedLine, "base64").toString()).replace(/\n$/, "")));
+}
+
+function parseStringInput(input, key, handlers) {
+  var handler = eventHandler.findMatch(input); // at some point should avoid this second use of findMatch
+
+  return buildOutputFromString(performStringParse(input, handler.parser), handler.inputFormat.eventRecordName, handler.formatName);
 }
 
 function fallbackHandler(obj) {
@@ -211,7 +221,7 @@ function fallbackHandler(obj) {
   return { "parsedInput": output, "inputFormat": null };
 }
 
-function performParse(input, handler, eventRecord) {
+function performObjectParse(input, handler, eventRecord) {
   var parsedEventRecord = { "line": eventRecord },
       parsers = handler.parsers(),
       fileFormats = handler.fileFormats(input[appSet.refresh.complexPropertyName].srcLogFile);
@@ -226,11 +236,19 @@ function performParse(input, handler, eventRecord) {
   return parsedEventRecord;
 }
 
+function performStringParse(input, parser) {
+  var parsedEventRecord = { "line": input };
+
+  app.parserLambdaByType[parser.inputFormat.type](parsedEventRecord, input, parser);
+
+  return parsedEventRecord;
+}
+
 function executeParse(parsedEventRecord, eventRecord, parser) {
   try {
-    eventHandlers.parserLambdaByType[parser.type](parsedEventRecord, eventRecord, parser);
+    app.parserLambdaByType[parser.inputFormat.type](parsedEventRecord, eventRecord, parser);
   } catch (e) {
-    console.error({ "errorReason": "unknown format type", "format": parser.formatName, "type": parser.type });
+    console.error({ "errorReason": "unknown format type", "format": parser.formatName, "type": parser.inputFormat.type });
   }
 
   return true;
@@ -253,15 +271,15 @@ function logFailedParse(parsedEventRecord, fileFormats, parsers) {
 }
 
 function buildMissingPropertiesObject(parser) {
-  var result = { "errorReason": "properties missing and unknown format type", "format": parser.formatName, "type": parser.type };
+  var result = { "errorReason": "properties missing and unknown format type", "format": parser.formatName, "type": parser.inputFormat.type };
 
-  if (eventHandlers.parserMappingByType.hasOwnProperty(parser.type))
-    result = parse(eventHandlers.missingPropertiesTemplate)({ "parser": exprEng.evaluateByJexlSync(eventHandlers.parserMappingByType[parser.type], parser) });
+  if (app.parserMappingByType.hasOwnProperty(parser.inputFormat.type))
+    result = parse(eventHandlers.missingPropertiesTemplate)({ "parser": exprEng.evaluateByJexlSync(app.parserMappingByType[parser.inputFormat.type], parser) });
 
   return result;
 }
 
-function buildOutput(input, parsedEventRecord) {
+function buildOutputFromObject(input, parsedEventRecord) {
   var parsedInput = appSet.refresh.cloneObject(input),
       inputFormat = appSet.config.inputFormats.byEventSource[input[appSet.refresh.eventSourcePropertyName]].recordFormats[parsedEventRecord.format];
 
@@ -270,6 +288,15 @@ function buildOutput(input, parsedEventRecord) {
   parsedInput[inputFormat.eventRecordName] = parsedEventRecord;
 
   return { "parsedInput": parsedInput, "inputFormat": inputFormat };
+}
+
+function buildOutputFromString(parsedEventRecord, eventRecordName, formatName) {
+  return {
+    "parsedInput": {
+      [eventRecordName]: parsedEventRecord
+    },
+    "inputFormat": formatName
+  };
 }
 
 function transformToOutputFormat(result) {

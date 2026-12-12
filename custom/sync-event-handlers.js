@@ -1,6 +1,5 @@
 "use strict";
 
-const NginxParser = require("nginxparser");
 const zlib = require("zlib");
 
 var app,
@@ -18,13 +17,6 @@ module.exports.init = (argLuxon, argSEP) => {
   syncEventProcessor = argSEP;
 };
 
-const handlers = {
-  "nginx": (v) => v.type === "regular expression" ? new RegExp(v.format) : new NginxParser(v.format),
-  "haproxy": (v) => new RegExp(v.format)
-};
-
-//module.exports.handlers = handlers;
-
 module.exports.lineParsers = {
   "json": (line) => { try { return JSON.parse(line); } catch (e) { return null; } },
   "text": (line) => line
@@ -33,18 +25,6 @@ module.exports.lineParsers = {
 module.exports.missingPropertiesTemplate = {
   "errorReason": "properties missing",
   "parser": "{parser}"
-};
-
-module.exports.parserMappingByType = {
-  "regular expression": "toJSString(parser)",
-  "nginx format definition": "toJSString(parser.parser)"
-};
-
-module.exports.parserLambdaByType = {
-  "regular expression": (parsedEventRecord, eventRecord, parser) => { parsedEventRecord.properties = (eventRecord.match(parser.parser) ?? {}).groups; },
-  "nginx format definition": (parsedEventRecord, eventRecord, parser) => {
-    parser.parser.parseLine(eventRecord, (data) => { parsedEventRecord.properties = data; });
-  }
 };
 
 module.exports.syncHandleAll = (eventHandler, records) => { // proposed name change syncHandleDeliveryStreamEventRecords
@@ -67,28 +47,6 @@ function appendRecords(id, data, result) { // proposed name change appendDeliver
   });
 }
 
-// untested, this is intended to enable this lambda being used by Kinesis Data Stream EventBridge pipeline's
-// unlike syncHandleDeliveryStreamEventRecords (which returns results to the DeliveryStream),
-// syncHandleEventBridgePipelineEventRecord's results are returned to the EventBridge Pipeline but since the
-// Pipeline is a one way flow the results don't reach the Data Stream
-module.exports.syncHandleEventBridgePipelineEventRecords = (eventHandler, records) => {
-  var result = [];
-
-  for (var record of records)
-    addEventBridgePipelineEventRecord(record, syncHandleBlob(eventHandler, record.data), result);
-
-  if (appSet.refresh.debug)
-    app.log("SYNC OUTPUT ", { "result": result }, app);
-
-  return result;
-};
-
-function addEventBridgePipelineEventRecord(record, data, result) {
-  var recordClone = appSet.cloneObject(record);
-  recordClone.data = data.length > 0 ? Buffer.from(data.join("\n") + "\n").toString("base64") : "";
-  result.push(recordClone);
-}
-
 function syncHandleBlob(eventHandler, data) {
   var result = [];
 
@@ -107,11 +65,20 @@ function prepToProcess(data) {
 module.exports.SyncEventHandler = class SyncEventHandler {
   #handlerCollection = new SyncHandlerCollection();
   #parsers = {};
+  #stringHandlerCollection = new SyncHandlerCollection();
+  #stringParsers = {};
 
   constructor(conf) {
-    Object.entries(handlers).forEach(([k, v]) => {
-      this.#handlerCollection.add(conf, k, v);
+    Object.entries(conf.byEventSource).forEach(([k, v]) => {
+      this.#handlerCollection.add(v.recordFormats, k);
       this.#parsers[k] = (handlerCollection, obj, key) => handlerCollection.parse(obj, key);
+    });
+
+    Object.entries(conf.byRecordFormat).forEach(([k, v]) => {
+      this.#handlerCollection.add(conf.byRecordFormat, v.eventSource);
+      this.#parsers[v.eventSource] = (handlerCollection, obj, key) => handlerCollection.parse(obj, key);
+      this.#stringHandlerCollection.add(conf.byRecordFormat, v.eventSource);
+      this.#stringParsers[v.eventSource] = (handlerCollection, str) => handlerCollection.findMatch(str);
     });
   }
 
@@ -125,6 +92,16 @@ module.exports.SyncEventHandler = class SyncEventHandler {
       this.#parsers[key] = (junk1, obj, junk2) => syncEventProcessor.fallbackHandler(obj);
       return this.#process(key, obj);
     }
+  }
+
+  findMatch(str) {
+    var match;
+
+    Object.entries(this.#stringParsers).forEach(([k, v]) => {
+      match = v(this.#stringHandlerCollection, str) ?? match;
+    });
+
+    return match;
   }
 
   #process(key, obj) {
@@ -142,12 +119,22 @@ module.exports.SyncEventHandler = class SyncEventHandler {
 class SyncHandlerCollection {
   #handlers = {};
 
-  add(conf, key, value) {
-    this.#handlers[key] = new SyncEventHandlerImpl(conf, key, value);
+  add(conf, key) {
+    this.#handlers[key] = new SyncEventHandlerImpl(conf, key);
   }
 
   parse(input, key) {
     return syncEventProcessor.parseInput(input, key, this.#handlers);
+  }
+
+  findMathch(str) {
+    var match;
+
+    Object.entries(this.#handlers).forEach(([k, v]) => {
+      match = v.findMatch(str) ?? match;
+    });
+
+    return match;
   }
 }
 
@@ -155,19 +142,18 @@ class SyncEventHandlerImpl {
   #confSection;
   #parsers;
 
-  constructor(obj, section, parser) {
+  constructor(obj, section) {
     this.#confSection = section;
     this.#parsers = {};
 
-    Object.entries(obj.byEventSource[section].recordFormats).forEach(([k, v]) => {
-      this.#parsers[k] = {
-        "parser": this.#adjustParser(parser(v)),
-        "type": v.type,
-        "formatName": k
-      };
+    Object.entries(obj).forEach(([k, v]) => {
+      if (!("eventSource" in v) || section === v.eventSource)
+        this.#parsers[k] = {
+          "parser": this.#adjustParser(app.formatParsers[v.type]),
+          "formatName": k,
+          "inputFormat": v
+        };
     });
-
-    // add parsers byRecordFormat
   }
 
   fileFormats(file) {
@@ -183,5 +169,20 @@ class SyncEventHandlerImpl {
       parser.parser = new RegExp("^" + parser.parser.toString().slice(1, -1));
 
     return parser;
+  }
+
+  findMatch(str) {
+    var match;
+
+    Object.entries(this.#parsers).forEach(([k, v]) => {
+      if ((v.parser.parser ?? v.parser).test(str))
+        match = {
+          "parser": v.parser.parser ?? v.parser,
+          "formatName": v.formatName,
+          "inputFormat": v.inputFormat
+        };
+    });
+
+    return match;
   }
 }

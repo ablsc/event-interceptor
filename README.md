@@ -2,7 +2,7 @@
 
 The event interceptor is an [Amazon Data Firehose transformer](https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html)
 
-It is designed Intercept every event that is destined for Universal Logging, once intercepted we can perform actions such as
+It is designed to intercept every event that passes through Amazon Data Firehose, once intercepted we can perform actions such as
 
 * transform a record
 * stop record from reaching storage that Amazon Data Firehose is configured to store its output to
@@ -12,29 +12,29 @@ It is designed Intercept every event that is destined for Universal Logging, onc
 
 # Out of scope #
 
-The following would be better to implement off of where the delivery stream sends the data
+The following would be better implemented off of where Amazon Data Firehose sends the data
 
-* examine record and decide whether performing an action is necessary ie. raise a PagerDuty alertt
+* examine record and decide whether performing an action is necessary ie. raise a PagerDuty alert
 * initiate a sequence of actions based on a record or set of records
 
 # Aspiration #
 
-If we can come close to this we'll be doing well.
+If we can come close to this we'll be doing well, in case you don't know this is a Jensen Interceptor, a classic British grand tourer.
 
 ![Aspiration](images/1969-Jensen-Interceptor.jpeg)
 
-This lambda is worlds behind BPF (Berkley Packet Filter) but the following sections of a video on the Linux Kernel from
+This lambda is worlds behind eBPF (Extended Berkley Packet Filter) but the following sections of a video on the Linux Kernel from
 [protocol implementations](https://www.youtube.com/watch?v=yt29BKVfI0I&t=1425s) and
-[BPF instead of iptables](https://www.youtube.com/watch?v=yt29BKVfI0I&t=1508s) hits the point that has tried to be implemented with
+[eBPF instead of iptables](https://www.youtube.com/watch?v=yt29BKVfI0I&t=1508s) hits the point that has tried to be implemented with
 this lambda.
 
 # Overview #
 
 The following provides a basic view of what this lambda does
 
-![Overview](images/event-log-interceptor-overview.png)
+![Overview](images/event-interceptor-overview.png)
 
-The following relates the Data and Delivery Streams to this particular use case
+The following shows the data transfomer in relation to Amazon Kinesis Data Stream and Amazon Data Firehose
 
 ![Data and Delivery Stream overview](images/data-and-delivery-stream-overview.png)
 
@@ -625,15 +625,17 @@ own module.
 
 The [AWS Serverless Application Repository](https://serverlessrepo.aws.amazon.com/applications) has the following Amazon Data Firehose transformers
 
-* [kinesis-firehose-process-record](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-process-record)
 * [kinesis-firehose-apachelog-to-json](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-apachelog-to-json)
-* [kinesis-firehose-syslog-to-csv](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-syslog-to-csv)
 * [kinesis-firehose-syslog-to-json](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-syslog-to-json)
+
+The event interceptor should negate the need for the solutions above, the specifics become event interceptor configuration. The following may also
+be able to be replaced by the event interceptor.
+
+* [kinesis-firehose-process-record](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-process-record)
 * [kinesis-firehose-cloudwatch-logs-processor](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-cloudwatch-logs-processor)
-* [kinesis-firehose-apachelog-to-csv](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-apachelog-to-csv)
 * [kinesis-firehose-process-record-streams-as-source](https://serverlessrepo.aws.amazon.com/applications/us-east-1/077246666028/kinesis-firehose-process-record-streams-as-source)
 
-This project should negate the need for any of these solutions, instead the specifics become configuration for the event-interceptor.
+One limitation for now with the event interceptor is that it only outputs JSON.
 
 # TODO #
 
@@ -760,7 +762,7 @@ to
 ```
 
 This will bring several improvements. One is we don't need to worry about eventRecord potentially colliding with the property name of the
-event being logged to Universal Logging. Secondly it exposes much more to the rules engine.
+event. Secondly it exposes much more to the rules engine.
 
 This particular structure though introduces some problems, it separates the elements like eventSource through messageInfo from the log
 line which appears under eventRecord. The entire object proposed above would need to be exposed as the context to JEXL and then expressions
