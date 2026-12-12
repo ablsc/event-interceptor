@@ -32,8 +32,8 @@ jobs:
           node fieldTester.js
           node fieldTestAgent.js
           node noopTransform.js
-          zip -r ./target/event-log-interceptor.zip . -x *.git* *.yml *.md
-          zip -d ./target/event-log-interceptor.zip target
+          zip -r ./target/event-interceptor.zip . -x *.git* *.yml *.md
+          zip -d ./target/event-interceptor.zip target
           cp custom/configuration.json target
           node util/validateJSON.js
           node util/validateConsistency.js
