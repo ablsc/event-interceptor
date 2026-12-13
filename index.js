@@ -1,27 +1,9 @@
 "use strict";
 
-/* This code does what it says but doesn't say what it does - this may sound like a play on words but have a read and see.
+/* This code does what it says but doesn't say what it does.
  *
  * The actions performed by this code and loaded modules (sourced from under custom/) are determined by the business rules in
  * custom/configuration.json, or whichever business rule configuration file the lambda is pointed at.
- *
- * There are parallels between this lambda and the XSLT transform lambda however there are differences. The XSLT transformer
- * passes on all responsibility of the transformation to a single XSLT so the lambda does not perform much orchestration.
- * The XSLT transformer can do this due to XSLT's versatile capabilities but it comes at a cost, the lambda becomes a conduit
- * for executing an XSLT so all the heavy lifting needs to be performed within the XSLT. The lambda provides little additional
- * benefit, for example there is no use of SAXON's extensibility mechanisms
- * https://www.saxonica.com/documentation12/index.html#!extensibility
- *
- * And yet the rules here don't have the limitations of the Spring Boot apps and the workflow JSON rules, those rules are
- * quite static with limited and restrictive if this then that.
- *
- * In contrast, this lambda has utilized a limited expression language (jexl) and a json templating engine (json-templates)
- * enabling the author of the business rules to transform data via a standardized procedure. While this makes the source code
- * of the lambda more complicated it provides the author of what is more frequently changing a set path for addressing their
- * needs as opposed to a blank 'page' where they can enter anything they can come up with.
- *
- * What we've tried implementing here is a happy middle ground between the flexibility seen with XSLT and the consistency /
- * structure provided by rules seen in the IHE apps and the workflows.
  */
 
 const AWS = require("aws-sdk");
@@ -52,11 +34,18 @@ module.exports.handler = (event, context, callback) => {
   if (appSet.refresh.debug)
     trxStartMessage();
 
-  refreshConfig(() => {
-    var ap = appSet.refresh.asyncProcessing, eh = new custMods.syncEventHandlers.SyncEventHandler(appSet.config.inputFormats);
-    (ap ? app.asyncHandler : app.syncHandler)(eh, event.records, ap ? custMods.asyncEventHandlers.asyncHandleAll : custMods.syncEventHandlers.syncHandleAll, callback);
-  });
+  refreshConfig(handleEvent(event, callback));
 };
+
+function handleEvent(event, callback) {
+  return () => {
+    var ap = appSet.refresh.asyncProcessing;
+
+    custMods.syncEventProcessor.setEventHandler(new custMods.syncEventHandlers.SyncEventHandler(appSet.config.inputFormats));
+
+    (ap ? app.asyncHandler : app.syncHandler)(event.records, ap ? custMods.asyncEventHandlers.asyncHandleAll : custMods.syncEventHandlers.syncHandleAll, callback);
+  };
+}
 
 function setupApp(setup) {
   try {

@@ -16,11 +16,11 @@ module.exports.init = (argSEP) => {
   syncEventProcessor = argSEP;
 };
 
-module.exports.asyncHandleAll = (eventHandler, records, cb) => {
+module.exports.asyncHandleAll = (records, cb) => {
   var result = { "records": [] };
 
   asyncMod.eachLimit(records, 1, (record, cb) => {
-    asyncHandleBlob(eventHandler, record.data, (data) => { appendRecords(record.recordId, data, result); cb(); });
+    asyncHandleBlob(record.data, (data) => { appendRecords(record.recordId, data, result); cb(); });
   }, () => returnResult(result, cb));
 };
 
@@ -39,10 +39,10 @@ function returnResult(result, cb) {
   cb(null, result);
 }
 
-function asyncHandleBlob(eventHandler, data, cb) {
+function asyncHandleBlob(data, cb) {
   var result = [];
 
-  asyncMod.eachLimit(prepToProcess(data).split("\n"), appSet.refresh.recordsToQueue, (line, cb) => { syncEventProcessor.handleLineOnCondition(line, eventHandler, result); cb(); }, () => cb(result));
+  asyncMod.eachLimit(prepToProcess(data).split("\n"), appSet.refresh.recordsToQueue, (line, cb) => { syncEventProcessor.handleLineOnCondition(line, result); cb(); }, () => cb(result));
 }
 
 function prepToProcess(data) {

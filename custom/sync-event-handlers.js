@@ -27,11 +27,11 @@ module.exports.missingPropertiesTemplate = {
   "parser": "{parser}"
 };
 
-module.exports.syncHandleAll = (eventHandler, records) => { // proposed name change syncHandleDeliveryStreamEventRecords
+module.exports.syncHandleAll = (records) => {
   var result = { "records": [] };
 
   for (var record of records)
-    appendRecords(record.recordId, syncHandleBlob(eventHandler, record.data), result);
+    appendRecords(record.recordId, syncHandleBlob(record.data), result);
 
   if (appSet.refresh.debug)
     app.log("SYNC OUTPUT", { "result": result }, app);
@@ -39,7 +39,7 @@ module.exports.syncHandleAll = (eventHandler, records) => { // proposed name cha
   return result;
 };
 
-function appendRecords(id, data, result) { // proposed name change appendDeliveryStreamEventRecord
+function appendRecords(id, data, result) {
   result.records.push({
     "recordId": id,
     "result": "Ok",
@@ -47,10 +47,10 @@ function appendRecords(id, data, result) { // proposed name change appendDeliver
   });
 }
 
-function syncHandleBlob(eventHandler, data) {
+function syncHandleBlob(data) {
   var result = [];
 
-  prepToProcess(data).split("\n").forEach((line) => syncEventProcessor.handleLineOnCondition(line, eventHandler, result));
+  prepToProcess(data).split("\n").forEach((line) => syncEventProcessor.handleLineOnCondition(line, result));
 
   return result;
 }

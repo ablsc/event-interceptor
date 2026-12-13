@@ -77,9 +77,9 @@ module.exports.settings = {
   }
 };
 
-module.exports.asyncHandler = (eventHandler, records, handleAll, callback) => { handleAll(eventHandler, records, callback); };
+module.exports.asyncHandler = (records, handleAll, callback) => { handleAll(records, callback); };
 
-module.exports.syncHandler = (eventHandler, records, handleAll, callback) => { callback(null, handleAll(eventHandler, records)); };
+module.exports.syncHandler = (records, handleAll, callback) => { callback(null, handleAll(records)); };
 
 module.exports.formatParsers = {
   "regular expression": (v) => new RegExp(v.format),

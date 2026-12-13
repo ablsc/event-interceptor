@@ -8,12 +8,14 @@ var app,
     luxon,
     exprEng,
     eventHandlers,
+    eventHandler,
     splitProperties,
     evaluateNamesSync,
     properties;
 
 module.exports.setApp = (v) => { app = v; };
 module.exports.setProperties = (v) => { properties = v; };
+module.exports.setEventHandler = (v) => { eventHandler = v; };
 
 module.exports.init = (argLuxon, argEE, argEH) => {
   appSet = app.settings;
@@ -54,19 +56,19 @@ class LineParser {
   }
 }
 
-function handleLineOnCondition(line, eventHandler, result) {
+function handleLineOnCondition(line, result) {
   if (line.length > 0 || appSet.refresh.parseEmptyLines) {
-    var transformation = handleParsedLine(eventHandler, new LineParser(line));
+    var transformation = handleParsedLine(new LineParser(line));
     if (transformation) result.push(transformation);
   }
 }
 
-function handleParsedLine(eventHandler, parser) {
+function handleParsedLine(parser) {
   var result = {};
 
   if (parser.isParsable()) {
     if (permitTransform(parser))
-      result = transformParsedLine(eventHandler, parser);
+      result = transformParsedLine(parser);
   } else {
     // Decide what is to be done
     //
@@ -113,7 +115,7 @@ function cleanse(obj) {
   return obj;
 }
 
-function transformParsedLine(eventHandler, parser) {
+function transformParsedLine(parser) {
   var processed,
       result;
 
